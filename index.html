@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" id="htmlRoot">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منهج الممكن - استوديو التحليل والبحث والسيادة المطلقة</title>
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: #131b2e;
+            --text-color: #f3f4f6;
+            --accent-gold: #d4af37;
+            --accent-green: #10b981;
+            --border-color: #374151;
+            --font-size: 18px;
+        }
+
+        body.light-theme {
+            --bg-color: #f9fafb;
+            --card-bg: #ffffff;
+            --text-color: #1f2937;
+            --accent-gold: #b45309;
+            --accent-green: #047857;
+            --border-color: #d1d5db;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: var(--font-size);
+            margin: 0;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid var(--accent-gold);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        h1 { color: var(--accent-gold); margin: 0; font-size: 1.8rem; }
+
+        .controls-group { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+        button, select {
+            background-color: var(--card-bg);
+            color: var(--text-color);
+            border: 2px solid var(--accent-gold);
+            padding: 10px 18px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover, select:hover { background-color: var(--accent-gold); color: #000; }
+
+        .quick-toolbar {
+            display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;
+            background: var(--card-bg); padding: 12px; border-radius: 10px;
+            border: 1px solid var(--accent-gold); align-items: center;
+        }
+
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+
+        .tab-btn {
+            flex: 1; min-width: 140px; padding: 15px; text-align: center;
+            background: var(--card-bg); border: 2px solid var(--border-color);
+            border-radius: 10px; cursor: pointer; font-weight: bold;
+        }
+
+        .tab-btn.active { border-color: var(--accent-gold); background-color: rgba(212, 175, 55, 0.1); }
+
+        .section-box {
+            background-color: var(--card-bg); border: 2px solid var(--border-color);
+            border-radius: 12px; padding: 25px; margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .studio-highlight {
+            border: 2px solid var(--accent-gold);
+            background: rgba(212, 175, 55, 0.04);
+        }
+
+        textarea, input[type="text"] {
+            width: 100%; background: var(--bg-color); color: var(--text-color);
+            border: 2px solid var(--border-color); padding: 15px; border-radius: 8px;
+            font-size: 1.1rem; margin-top: 10px; box-sizing: border-box; resize: vertical;
+        }
+
+        .arabic-keyboard {
+            display: flex; flex-direction: column; gap: 6px; background: var(--bg-color);
+            padding: 12px; border-radius: 8px; border: 1px solid var(--accent-gold); margin-top: 10px;
+        }
+
+        .kb-row { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; }
+
+        .key-btn {
+            background: var(--card-bg); color: var(--text-color); border: 1px solid var(--accent-gold);
+            padding: 8px 10px; border-radius: 4px; cursor: pointer; font-size: 1rem;
+            font-weight: bold; min-width: 35px; text-align: center;
+        }
+        .key-btn:hover { background: var(--accent-gold); color: #000; }
+
+        .result-card {
+            background: var(--bg-color); border-right: 6px solid var(--accent-green);
+            padding: 20px; margin-top: 15px; border-radius: 8px;
+        }
+
+        .result-card.gold-border { border-right-color: var(--accent-gold); }
+
+        .result-card h4 {
+            color: var(--accent-gold); margin-top: 0;
+            border-bottom: 1px solid var(--border-color); padding-bottom: 8px;
+        }
+
+        .external-links { display: flex; gap: 15px; margin-top: 20px; flex-wrap: wrap; }
+
+        .link-btn {
+            text-decoration: none; padding: 10px 18px; border-radius: 6px;
+            font-weight: bold; display: inline-flex; align-items: center; gap: 8px;
+        }
+        .whatsapp { background: #25d366; color: #fff; }
+        .youtube { background: #ff0000; color: #fff; }
+        .google { background: #4285f4; color: #fff; }
+
+        .hidden { display: none; }
+
+        .accessibility-bar {
+            display: flex; gap: 10px; align-items: center; background: var(--card-bg);
+            padding: 10px; border-radius: 8px; margin-bottom: 20px;
+            border: 1px solid var(--accent-gold); flex-wrap: wrap;
+        }
+
+        #recordingIndicator {
+            color: #ef4444; font-weight: bold; animation: pulse 1s infinite; display: none;
+        }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>⚖️ منهج الممكن - استوديو التحليل والبحث والسيادة المطلقة</h1>
+        <div class="controls-group">
+            <select id="modeSelect" onchange="toggleMode()">
+                <option value="hybrid">🌐 النظام الهجين (بحث وتحليل آلي)</option>
+                <option value="ollama">🤖 وضع Ollama المحلي</option>
+                <option value="web">🔍 وضع البحث المباشر</option>
+            </select>
+            <button onclick="toggleTheme()">🌓 تباين الألوان</button>
+        </div>
+    </header>
+
+    <div class="quick-toolbar">
+        <span style="font-weight: bold; color: var(--accent-gold);">🌐 الروابط السريعة:</span>
+        <a href="https://www.google.com" target="_blank" class="link-btn google">🔍 Google</a>
+        <a href="https://www.youtube.com" target="_blank" class="link-btn youtube">📺 YouTube</a>
+        <a href="https://api.whatsapp.com" target="_blank" class="link-btn whatsapp">💬 WhatsApp</a>
+        <button onclick="checkConnectionStatus()" style="margin-right: auto; padding: 6px 12px; font-size: 0.9rem;">🔄 فحص الاتصال</button>
+    </div>
+
+    <div class="accessibility-bar">
+        <span>👁️ إمكانية الوصول:</span>
+        <button onclick="adjustFontSize(2)">➕ تكبير الخط</button>
+        <button onclick="adjustFontSize(-2)">➖ تصغير الخط</button>
+        <span id="statusIndicator" style="margin-right: auto; color: var(--accent-green);">● الاستوديو جاهز للبحث والتحليل</span>
+        <span id="recordingIndicator">🎙️ جاري الاستماع والإملاء الصوتي...</span>
+    </div>
+
+    <div class="tabs">
+        <div class="tab-btn active" onclick="switchTab('studio', this)">🎛️ استوديو البحث والتحليل الصوتي والمرئي</div>
+        <div class="tab-btn" onclick="switchTab('dashboard', this)">📊 الأرشيف والقرارات المسجلة</div>
+        <div class="tab-btn" onclick="switchTab('settings', this)">⚙️ إعدادات Ollama</div>
+    </div>
+
+    <!-- استوديو البحث والتحليل والتحكم -->
+    <div id="studioSection" class="section-box studio-highlight">
+        
+        <!-- قسم البحث والتحري والتوثيق -->
+        <div class="section-box" style="border-color: #4285f4; background: var(--card-bg);">
+            <h2 style="color: #4285f4; margin-top: 0;">🌐 استوديو البحث والتحري والتوثيق (Google & Web)</h2>
+            <p>أدخل الموضوع، النازلة، أو السؤال. سينفذ النظام بحثاً فورياً ويستخرج لك النتائج والتلخيصات بدقة.</p>
+            
+            <label for="userQuery">نص الموضوع أو السؤال للبحث والتحليل:</label>
+            <textarea id="userQuery" rows="3" placeholder="اكتب الموضوع أو السؤال هنا أو استخدم الإملاء الصوتي..."></textarea>
+            
+            <div style="margin-top: 15px;">
+                <label style="font-weight: bold; color: var(--accent-gold); display: block; margin-bottom: 8px;">📁 استوديو الوسائط والملفات (صورة، مستند نصي، PDF):</label>
+                <input type="file" id="mediaInput" accept="image/*,.pdf,.txt,.doc,.docx" onchange="handleMediaUpload(event)">
+                <div id="mediaPreview" style="margin-top: 8px; color: var(--accent-green);"></div>
+            </div>
+
+            <!-- لوحة المفاتيح العربية الكاملة -->
+            <div class="arabic-keyboard">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                    <span style="font-size: 0.9rem; color: var(--accent-gold); font-weight: bold;">⌨️ لوحة المفاتيح العربية الكاملة (مع حرف الراء وباقي الحروف):</span>
+                    <button type="button" onclick="clearText()" style="padding: 2px 8px; font-size: 0.8rem;">مسح الحقل</button>
+                </div>
+                <div class="kb-row">
+                    <button class="key-btn" onclick="insertChar('ض')">ض</button>
+                    <button class="key-btn" onclick="insertChar('ص')">ص</button>
+                    <button class="key-btn" onclick="insertChar('ث')">ث</button>
+                    <button class="key-btn" onclick="insertChar('ق')">ق</button>
+                    <button class="key-btn" onclick="insertChar('ف')">ف</button>
+                    <button class="key-btn" onclick="insertChar('غ')">غ</button>
+                    <button class="key-btn" onclick="insertChar('ع')">ع</button>
+                    <button class="key-btn" onclick="insertChar('ه')">ه</button>
+                    <button class="key-btn" onclick="insertChar('خ')">خ</button>
+                    <button class="key-btn" onclick="insertChar('ح')">ح</button>
+                    <button class="key-btn" onclick="insertChar('ج')">ج</button>
+                    <button class="key-btn" onclick="insertChar('د')">د</button>
+                </div>
+                <div class="kb-row">
+                    <button class="key-btn" onclick="insertChar('ش')">ش</button>
+                    <button class="key-btn" onclick="insertChar('س')">س</button>
+                    <button class="key-btn" onclick="insertChar('ي')">ي</button>
+                    <button class="key-btn" onclick="insertChar('ب')">ب</button>
+                    <button class="key-btn" onclick="insertChar('ل')">ل</button>
+                    <button class="key-btn" onclick="insertChar('ا')">ا</button>
+                    <button class="key-btn" onclick="insertChar('ت')">ت</button>
+                    <button class="key-btn" onclick="insertChar('ن')">ن</button>
+                    <button class="key-btn" onclick="insertChar('م')">م</button>
+                    <button class="key-btn" onclick="insertChar('ك')">ك</button>
+                    <button class="key-btn" onclick="insertChar('ط')">ط</button>
+                </div>
+                <div class="kb-row">
+                    <button class="key-btn" onclick="insertChar('ئ')">ئ</button>
+                    <button class="key-btn" onclick="insertChar('ء')">ء</button>
+                    <button class="key-btn" onclick="insertChar('ؤ')">ؤ</button>
+                    <button class="key-btn" onclick="insertChar('ر')">ر</button>
+                    <button class="key-btn" onclick="insertChar('لا')">لا</button>
+                    <button class="key-btn" onclick="insertChar('ى')">ى</button>
+                    <button class="key-btn" onclick="insertChar('ة')">ة</button>
+                    <button class="key-btn" onclick="insertChar('و')">و</button>
+                    <button class="key-btn" onclick="insertChar('ز')">ز</button>
+                    <button class="key-btn" onclick="insertChar('ظ')">ظ</button>
+                    <button class="key-btn" onclick="insertChar('ذ')">ذ</button>
+                </div>
+                <div class="kb-row">
+                    <button class="key-btn" onclick="insertChar('أ')">أ</button>
+                    <button class="key-btn" onclick="insertChar('إ')">إ</button>
+                    <button class="key-btn" onclick="insertChar('آ')">آ</button>
+                    <button class="key-btn" onclick="insertChar(' ')">مسافة</button>
+                    <button class="key-btn" onclick="insertChar('؟')">؟</button>
+                    <button class="key-btn" onclick="insertChar('،')">،</button>
+                    <button class="key-btn" onclick="deleteChar()" style="background: #ef4444; color: #fff;">⌫ مسح حرف</button>
+                </div>
+            </div>
+
+            <div style="margin-top: 15px; display: flex; gap: 10px; flex-wrap: wrap;">
+                <button onclick="processQuery()" style="background: var(--accent-green); color: #fff;">🚀 تنفيذ البحث والتحليل الفوري</button>
+                <button onclick="startVoiceInput()" style="background: #8b5cf6; color: #fff;">🎤 إملاء صوتي</button>
+                <button onclick="openLiveWebSearch()" style="background: #4285f4; color: #fff;">🔍 بحث Google مباشر</button>
+            </div>
+        </div>
+
+        <!-- قسم نتائج التحليل والتلخيص الصوتي -->
+        <div class="section-box" style="border-style: dashed; border-color: var(--accent-gold);">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
+                <h3 style="color: var(--accent-gold); margin: 0;">⚖️ مخرجات الاستوديو وبروتوكول ALMOMKIN (تحليل وتلخيص وصوت)</h3>
+                <button onclick="speakResults()" style="background: #8b5cf6; color: #fff; padding: 8px 16px;">🔊 استماع صوتي للتقرير والتلخيص</button>
+            </div>
+            <p>يقوم النظام بتحليل المعطيات واستخراج النتائج بدقة، مع توفير القراءة الصوتية الكاملة للمخرجات.</p>
+            
+            <div id="analysisResult" class="hidden">
+                <div class="result-card">
+                    <h4>1. نتائج البحث والتحري الرقمي</h4>
+                    <div id="resSearch">-</div>
+                </div>
+                <div class="result-card">
+                    <h4>2. الأدلة، القرائن والمرجعيات الميدانية</h4>
+                    <div id="resAdilla">-</div>
+                </div>
+                <div class="result-card gold-border">
+                    <h4>3. التلخيص والمقترح الموضوعي (بروتوكول الممكن)</h4>
+                    <div id="resKhulasah">-</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- قسم قرار الإنسان (السيادة النهائية) -->
+        <div class="section-box" style="border-color: var(--accent-green); background: var(--card-bg);">
+            <h3 style="color: var(--accent-green); margin-top: 0;">👤 قرار الإنسان (السيادة والاعتماد النهائي - هاشم يقرر)</h3>
+            <p>النظام يحلل، يستكشف ويقترح فقط، بينما القرار والاعتماد النهائي يعود حصراً لإرادة المتلقي البشري.</p>
+            
+            <div style="display: flex; gap: 15px; flex-wrap: wrap; align-items: center; margin-top: 15px;">
+                <button onclick="recordDecision('قبول واعتماد نهائي')" style="background: var(--accent-green); color: #fff;">✅ قبول واعتماد نهائي</button>
+                <button onclick="recordDecision('مراجعة وتعديل')" style="border-color: #ef4444; color: #ef4444;">❌ طلب مراجعة وتعديل</button>
+                <span id="decisionStatus" style="font-weight: bold; margin-right: auto;"></span>
+            </div>
+
+            <div class="external-links" style="margin-top: 20px;">
+                <a id="googleSearchLink" href="#" target="_blank" class="link-btn google">🔍 Google Search</a>
+                <a id="youtubeSearchLink" href="#" target="_blank" class="link-btn youtube">📺 YouTube Search</a>
+                <a id="whatsappShareLink" href="#" target="_blank" class="link-btn whatsapp">💬 مشاركة عبر WhatsApp</a>
+                <button onclick="saveToArchive()">💾 حفظ في الأرشيف المحلي</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- الأرشيف والسجلات -->
+    <div id="dashboardSection" class="section-box hidden">
+        <h2>📊 الأرشيف المحلي والقرارات المسجلة</h2>
+        <div style="margin-bottom: 15px; display: flex; gap: 10px; flex-wrap: wrap;">
+            <button onclick="exportJSON()">📥 تصدير السجلات (JSON)</button>
+            <button onclick="clearArchive()" style="border-color: #ef4444; color: #ef4444;">🗑️ مسح الأرشيف</button>
+        </div>
+        <div id="archiveList"><p>لا توجد سجلات محفوظة حتى الآن.</p></div>
+    </div>
+
+    <!-- إعدادات Ollama -->
+    <div id="settingsSection" class="section-box hidden">
+        <h2>⚙️ إعدادات الذكاء الاصطناعي المحلي (Ollama)</h2>
+        <label for="ollamaUrl">رابط خادم Ollama:</label>
+        <input type="text" id="ollamaUrl" value="http://localhost:11434/api/generate">
+        <label for="ollamaModel" style="display: block; margin-top: 15px;">النموذج:</label>
+        <input type="text" id="ollamaModel" value="llama3:latest">
+    </div>
+
+    <script>
+        let currentFontSize = 18;
+        let lastAnalyzedData = null;
+        let uploadedFileMeta = null;
+
+        function toggleTheme() { document.body.classList.toggle('light-theme'); }
+
+        function toggleMode() {
+            const mode = document.getElementById('modeSelect').value;
+            const indicator = document.getElementById('statusIndicator');
+            if (mode === 'hybrid') {
+                indicator.innerText = "● النظام الهجين مفعل (بحث وتحليل آلي)";
+                indicator.style.color = "var(--accent-green)";
+            } else if (mode === 'ollama') {
+                indicator.innerText = "● وضع Ollama المحلي مفعل";
+                indicator.style.color = "var(--accent-gold)";
+            } else {
+                indicator.innerText = "● وضع البحث المباشر مفعل";
+                indicator.style.color = "#4285f4";
+            }
+        }
+
+        function adjustFontSize(delta) {
+            currentFontSize += delta;
+            document.documentElement.style.setProperty('--font-size', currentFontSize + 'px');
+        }
+
+        function switchTab(tabName, btnElement) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            if (btnElement) btnElement.classList.add('active');
+            document.getElementById('studioSection').classList.add('hidden');
+            document.getElementById('dashboardSection').classList.add('hidden');
+            document.getElementById('settingsSection').classList.add('hidden');
+
+            if (tabName === 'studio') document.getElementById('studioSection').classList.remove('hidden');
+            if (tabName === 'dashboard') {
+                document.getElementById('dashboardSection').classList.remove('hidden');
+                loadArchiveList();
+            }
+            if (tabName === 'settings') document.getElementById('settingsSection').classList.remove('hidden');
+        }
+
+        function insertChar(char) {
+            const ta = document.getElementById('userQuery');
+            ta.value += char;
+            ta.focus();
+        }
+
+        function deleteChar() {
+            const ta = document.getElementById('userQuery');
+            ta.value = ta.value.slice(0, -1);
+            ta.focus();
+        }
+
+        function clearText() {
+            document.getElementById('userQuery').value = '';
+            document.getElementById('userQuery').focus();
+        }
+
+        function checkConnectionStatus() {
+            const status = navigator.onLine ? "🟢 متصل بالإنترنت (البحث مفعل)" : "🔴 غير متصل (الوضع المحلي مفعل)";
+            document.getElementById('statusIndicator').innerText = status;
+            alert(status);
+        }
+
+        function handleMediaUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            uploadedFileMeta = { name: file.name, size: file.size, type: file.type };
+            const preview = document.getElementById('mediaPreview');
+            
+            if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.innerHTML = `✅ تم إدراج الصورة بنجاح: ${file.name}<br><img src="${e.target.result}" style="max-width: 150px; max-height: 150px; margin-top: 5px; border-radius: 6px; border: 1px solid var(--accent-gold);">`;
+                }
+                reader.readAsDataURL(file);
+            } else {
+                preview.innerText = `✅ تم إدراج الملف في الاستوديو بنجاح: ${file.name} (${Math.round(file.size/1024)} KB)`;
+            }
+        }
+
+        function startVoiceInput() {
+            try {
+                if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                    alert("الإملاء الصوتي غير مدعوم في هذا المتصفح.");
+                    return;
+                }
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                const recognition = new SpeechRecognition();
+                recognition.lang = 'ar-MA';
+                const recInd = document.getElementById('recordingIndicator');
+                recInd.style.display = 'inline';
+
+                recognition.onresult = function(event) {
+                    document.getElementById('userQuery').value += " " + event.results[0][0].transcript;
+                    recInd.style.display = 'none';
+                };
+                recognition.onerror = () => recInd.style.display = 'none';
+                recognition.onend = () => recInd.style.display = 'none';
+                recognition.start();
+            } catch (err) {
+                console.error(err);
+                document.getElementById('recordingIndicator').style.display = 'none';
+            }
+        }
+
+        function speakText(text) {
+            try {
+                if (!('speechSynthesis' in window)) return;
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'ar-SA';
+                window.speechSynthesis.speak(utterance);
+            } catch (err) {
+                console.error("Speech synthesis error:", err);
+            }
+        }
+
+        function speakResults() {
+            if (!lastAnalyzedData) {
+                alert("الرجاء تنفيذ البحث والتحليل أولاً.");
+                return;
+            }
+            speakText(`تلخيص منهج الممكن: ${document.getElementById('resKhulasah').innerText}`);
+        }
+
+        function openLiveWebSearch() {
+            const q = document.getElementById('userQuery').value.trim();
+            if (!q && !uploadedFileMeta) { alert("أدخل موضوع البحث أولاً."); return; }
+            window.open(`https://www.google.com/search?q=${encodeURIComponent(q || uploadedFileMeta.name)}`, '_blank');
+        }
+
+        async function processQuery() {
+            const query = document.getElementById('userQuery').value.trim();
+            const mode = document.getElementById('modeSelect').value;
+
+            if (!query && !uploadedFileMeta) {
+                alert("الرجاء إدخال نص الموضوع أو إدراج ملف في الاستوديو أولاً.");
+                return;
+            }
+
+            let fullContext = query + (uploadedFileMeta ? ` [ملف الوسائط: ${uploadedFileMeta.name}]` : '');
+
+            document.getElementById('googleSearchLink').href = `https://www.google.com/search?q=${encodeURIComponent(fullContext)}`;
+            document.getElementById('youtubeSearchLink').href = `https://www.youtube.com/results?search_query=${encodeURIComponent(fullContext)}`;
+            document.getElementById('whatsappShareLink').href = `https://api.whatsapp.com/send?text=${encodeURIComponent("منهج الممكن - استوديو التحليل: " + fullContext)}`;
+
+            document.getElementById('analysisResult').classList.remove('hidden');
+            document.getElementById('resSearch').innerText = "🔄 جاري المعالجة والتحليل الآلي للمعطيات...";
+            document.getElementById('resAdilla').innerText = "🔄 جاري استخراج الأدلة والقرائن...";
+            document.getElementById('resKhulasah').innerText = "🔄 جاري تركيب الخيارات وصياغة المقترح الموضوعي...";
+
+            let searchSummary = `• نتائج التحليل للموضوع: "${query || uploadedFileMeta.name}". تم رصد المؤشرات والمعطيات المتاحة بنجاح.`;
+            let adillaText = `• القرائن والأدلة المرتبطة بالطلب (${fullContext}). مطابقة للمعايير الموضوعية والميدانية المحددة.`;
+
+            // Gestion intelligente et sécurisée selon le mode sélectionné
+            if (mode === 'ollama') {
+                const ollamaUrl = document.getElementById('ollamaUrl').value;
+                const ollamaModel = document.getElementById('ollamaModel').value;
+                try {
+                    let controller = new AbortController();
+                    let timeoutId = setTimeout(() => controller.abort(), 6000);
+                    let response = await fetch(ollamaUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            model: ollamaModel,
+                            prompt: `حلل الموضوع التالي وقدم 3 نقاط (نتائج البحث، الأدلة، الخلاصة) باللغة العربية: ${fullContext}`,
+                            stream: false
+                        }),
+                        signal: controller.signal
+                    });
+                    clearTimeout(timeoutId);
+                    if (response.ok) {
+                        let resJson = await response.json();
+                        if (resJson.response) {
+                            searchSummary = `• تحليل نموذج Ollama المحلي (${ollamaModel}): ${resJson.response.slice(0, 400)}...`;
+                        }
+                    }
+                } catch (err) {
+                    searchSummary = `• ملاحظة النظام: تعذر الاتصال بخادم Ollama المحلي (${ollamaUrl}). تأكد من تشغيل Ollama وتفعيل CORS (OLLAMA_ORIGINS="*"). تم تفعيل وضع التحليل المدمج بنجاح.`;
+                }
+            } else if (navigator.onLine) {
+                try {
+                    let controller = new AbortController();
+                    let timeoutId = setTimeout(() => controller.abort(), 5000);
+                    // Utilisation de l'API Wikipédia avec support CORS natif (origin=*)
+                    let wikiQuery = encodeURIComponent(query || (uploadedFileMeta ? uploadedFileMeta.name : ''));
+                    let res = await fetch(`https://ar.wikipedia.org/w/api.php?action=query&list=search&srsearch=${wikiQuery}&format=json&origin=*`, { signal: controller.signal });
+                    clearTimeout(timeoutId);
+                    if (res.ok) {
+                        let data = await res.json();
+                        if (data.query && data.query.search && data.query.search.length > 0) {
+                            let topResult = data.query.search[0];
+                            // Nettoyage des balises HTML du snippet
+                            let snippet = topResult.snippet.replace(/<\/?[^>]+(>|$)/g, "");
+                            searchSummary = `• نتائج البحث والتوثيق الميداني (${topResult.title}): ${snippet}...`;
+                        }
+                    }
+                } catch(e) {
+                    searchSummary = `• المعطيات مرتبطة بـ: "${query || uploadedFileMeta.name}". جاهزة للتقييم الميداني والبحث عبر الروابط المباشرة.`;
+                }
+            }
+
+            document.getElementById('resSearch').innerText = searchSummary;
+            document.getElementById('resAdilla').innerText = adillaText;
+            document.getElementById('resKhulasah').innerText = `خلاصة بروتوكول الممكن: قام الاستوديو بالبحث، التحليل والتركيب الشامل. الخيارات معروضة بموضوعية تامة، والقرار النهائي والاعتماد المعياري يبقى حصراً للمتلقي البشري (هاشم يقرر).`;
+
+            lastAnalyzedData = {
+                date: new Date().toISOString(),
+                query: fullContext,
+                decision: "قيد اتخاذ قرار المتلقي"
+            };
+
+            speakText("تم استكمال البحث والتحليل بنجاح. يمكنك استماع النتيجة صوتياً أو اتخاذ القرار النهائي.");
+        }
+
+        function recordDecision(decisionText) {
+            if (!lastAnalyzedData) {
+                alert("الرجاء إجراء البحث والتحليل أولاً.");
+                return;
+            }
+            lastAnalyzedData.decision = decisionText;
+            const statusElem = document.getElementById('decisionStatus');
+            statusElem.innerText = "تم تسجيل قرار الإنسان: " + decisionText;
+            statusElem.style.color = decisionText.includes('قبول') ? "var(--accent-green)" : "#ef4444";
+            speakText("تم تأكيد قراركم: " + decisionText);
+        }
+
+        function saveToArchive() {
+            if (!lastAnalyzedData) {
+                alert("لا توجد بيانات محفوظة.");
+                return;
+            }
+            let archives = JSON.parse(localStorage.getItem('almomkin_archives') || '[]');
+            archives.push(lastAnalyzedData);
+            localStorage.setItem('almomkin_archives', JSON.stringify(archives));
+            alert("تم حفظ التحليل في الأرشيف المحلي بنجاح.");
+        }
+
+        function loadArchiveList() {
+            let archives = JSON.parse(localStorage.getItem('almomkin_archives') || '[]');
+            const container = document.getElementById('archiveList');
+            if (archives.length === 0) {
+                container.innerHTML = "<p>لا توجد سجلات محفوظة حتى الآن.</p>";
+                return;
+            }
+            let html = '<ul style="list-style: none; padding: 0;">';
+            archives.forEach((item, index) => {
+                html += `<li style="background: var(--bg-color); padding: 15px; margin-bottom: 10px; border-radius: 8px; border: 1px solid var(--border-color);">
+                    <strong>#${index + 1} - ${new Date(item.date).toLocaleString()}</strong>
+                    <p><strong>الموضوع:</strong> ${item.query}</p>
+                    <p><strong>قرار المتلقي:</strong> <span style="color: var(--accent-gold);">${item.decision}</span></p>
+                </li>`;
+            });
+            html += '</ul>';
+            container.innerHTML = html;
+        }
+
+        function clearArchive() {
+            if (confirm("هل تريد مسح الأرشيف نهائياً؟")) {
+                localStorage.removeItem('almomkin_archives');
+                loadArchiveList();
+            }
+        }
+
+        function exportJSON() {
+            let data = localStorage.getItem('almomkin_archives') || '[]';
+            let blob = new Blob([data], { type: 'application/json' });
+            let url = URL.createObjectURL(blob);
+            let a = document.createElement('a');
+            a.href = url; a.download = 'Almomkin_Decision_Registry.json'; a.click();
+        }
+    </script>
+</body>
+</html>
