@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Studio Cinéma Pro Mobile</title>
+  <style>
+    :root {
+      --bg: #0b0c10;
+      --panel: #1f2833;
+      --accent: #66fcf1;
+      --accent2: #45a29e;
+      --text: #c5c6c7;
+      --white: #ffffff;
+      --danger: #ff4d4d;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 10px;
+    }
+    .app-container {
+      max-width: 600px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    h1 {
+      font-size: 1.3rem;
+      color: var(--accent);
+      text-align: center;
+      margin-bottom: 5px;
+    }
+    .card {
+      background: var(--panel);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .card h3 {
+      font-size: 1rem;
+      color: var(--white);
+      margin-bottom: 8px;
+    }
+    /* Écran de studio plein écran / spécial */
+    .studio-screen {
+      position: relative;
+      width: 100%;
+      height: 380px;
+      background: #000;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .rec-hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(0,0,0,0.6);
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      color: var(--white);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      background: #555;
+      border-radius: 50%;
+    }
+    .dot.recording {
+      background: var(--danger);
+      animation: blink 1s infinite;
+    }
+    @keyframes blink { 50% { opacity: 0.3; } }
+
+    /* Commandes épurées sans boutons encombrants */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    button, select, input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: none;
+      background: #2c3540;
+      color: var(--white);
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: center;
+    }
+    button:active {
+      transform: scale(0.98);
+    }
+    button.primary {
+      background: var(--accent2);
+      color: var(--bg);
+      font-weight: bold;
+    }
+    button.danger {
+      background: var(--danger);
+      color: var(--white);
+      font-weight: bold;
+    }
+    select, input {
+      background: #111;
+      border: 1px solid #333;
+    }
+    .full-width {
+      grid-column: span 2;
+    }
+    #chat {
+      height: 110px;
+      overflow-y: auto;
+      background: #111;
+      padding: 8px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .msg { padding: 6px 10px; border-radius: 6px; max-width: 85%; }
+    .msg.user { background: #2c3540; align-self: flex-end; }
+    .msg.ai { background: #1a3a4b; align-self: flex-start; }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <h1>Studio Cinéma Pro</h1>
+
+  <!-- ÉCRAN SPÉCIAL DE STUDIO (Visuel + Enregistrement Simultaneous Audio/Video Haute Qualité) -->
+  <div class="card">
+    <div class="studio-screen">
+      <div class="rec-hud">
+        <div id="recDot" class="dot"></div>
+        <span id="recTimer">00:00</span>
+      </div>
+      <video id="previewVideo" autoplay playsinline muted></video>
+    </div>
+
+    <div class="controls-grid" style="margin-top: 10px;">
+      <select id="cameraSelect">
+        <option value="">-- Caméra --</option>
+      </select>
+      <select id="qualitySelect">
+        <option value="high">Haute Qualité (1080p/60fps)</option>
+        <option value="balanced" selected>Équilibré (720p)</option>
+      </select>
+      <button id="toggleCamBtn" class="full-width primary">Activer la Caméra</button>
+      <button id="startMasterRec" class="primary">Démarrer Enregistrement A/V</button>
+      <button id="stopMasterRec" class="danger" disabled>Arrêter & Sauvegarder</button>
+    </div>
+  </div>
+
+  <!-- ASSISTANT IA UNIFIÉ (Supporte Ollama local / distant ou API Cloud configurable) -->
+  <div class="card">
+    <h3>Assistant IA & Script (Ollama / Cloud)</h3>
+    <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+      <input type="text" id="aiEndpoint" value="http://localhost:11434" placeholder="URL Endpoint (Ollama/API)">
+      <input type="text" id="aiModelName" value="llama3" placeholder="Modèle" style="max-width: 110px;">
+    </div>
+    <div id="chat"></div>
+    <div style="display: flex; gap: 6px;">
+      <input type="text" id="userInput" placeholder="Demandez une idée de scène ou script..." style="flex: 1;">
+      <button id="sendAiBtn" style="width: 80px;" class="primary">Envoyer</button>
+    </div>
+  </div>
+
+  <!-- CONNEXION TÉLÉPHONE & APPELS -->
+  <div class="card">
+    <h3>Liaison Téléphone & WhatsApp</h3>
+    <div style="display: flex; gap: 6px;">
+      <input type="tel" id="phoneNumber" placeholder="+33 6 00 00 00 00" style="flex: 1;">
+      <button id="callBtn" style="background: #2e7d32;">Appeler</button>
+      <button id="waBtn" style="background: #25d366;">WhatsApp</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+
+  let masterStream = null;
+  let mediaRecorder = null;
+  let recordedChunks = [];
+  let startTime = null;
+  let timerInterval = null;
+
+  // Détection des caméras disponibles (iPhone / appareils mobiles)
+  async function loadDevices() {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const camSelect = $('cameraSelect');
+      camSelect.innerHTML = '<option value="">Caméra par défaut</option>';
+      devices.forEach(device => {
+        if (device.kind === 'videoinput') {
+          const opt = document.createElement('option');
+          opt.value = device.deviceId;
+          opt.textContent = device.label || `Caméra ${camSelect.length}`;
+          camSelect.appendChild(opt);
+        }
+      });
+    } catch (e) {
+      console.error("Erreur de chargement des périphériques", e);
+    }
+  }
+
+  // Activer simultanément la caméra et le microphone en haute qualité
+  $('toggleCamBtn').onclick = async () => {
+    if (masterStream) {
+      masterStream.getTracks().forEach(t => t.stop());
+      masterStream = null;
+      $('previewVideo').srcObject = null;
+      $('toggleCamBtn').textContent = "Activer la Caméra";
+      $('toggleCamBtn.primary')?.classList.remove('danger');
+      return;
+    }
+
+    try {
+      const deviceId = $('cameraSelect').value;
+      const quality = $('qualitySelect').value;
+      
+      const constraints = {
+        audio: { echoCancellation: true, noiseSuppression: true, sampleRate: 44100 },
+        video: {
+          deviceId: deviceId ? { exact: deviceId } : undefined,
+          width: quality === 'high' ? { ideal: 1920 } : { ideal: 1280 },
+          height: quality === 'high' ? { ideal: 1080 } : { ideal: 720 },
+          frameRate: quality === 'high' ? { ideal: 60 } : { ideal: 30 }
+        }
+      };
+
+      masterStream = await navigator.mediaDevices.getUserMedia(constraints);
+      $('previewVideo').srcObject = masterStream;
+      $('toggleCamBtn').textContent = "Couper la Caméra";
+      loadDevices();
+    } catch (err) {
+      alert("Erreur d'accès aux médias (Vérifiez les permissions HTTPS) : " + err.message);
+    }
+  };
+
+  // Enregistrement simultané Audio + Vidéo haute qualité dans l'écran spécial
+  $('startMasterRec').onclick = () => {
+    if (!masterStream) {
+      alert("Veuillez d'abord activer la caméra et le micro.");
+      return;
+    }
+
+    recordedChunks = [];
+    
+    // Support large des codecs haute qualité sur navigateurs mobiles
+    let options = { mimeType: 'video/webm;codecs=vp9,opus' };
+    if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+      options = { mimeType: 'video/mp4' };
+      if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+        options = {}; // Utiliser le défaut du navigateur
+      }
+    }
+
+    try {
+      mediaRecorder = new MediaRecorder(masterStream, options);
+    } catch (e) {
+      mediaRecorder = new MediaRecorder(masterStream);
+    }
+
+    mediaRecorder.ondataavailable = e => {
+      if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+    };
+
+    mediaRecorder.onstop = () => {
+      const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'video/webm' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `studio-cinema-${Date.now()}.webm`;
+      a.click();
+      
+      clearInterval(timerInterval);
+      $('recDot').classList.remove('recording');
+      $('recTimer').textContent = "00:00";
+      $('startMasterRec').disabled = false;
+      $('stopMasterRec').disabled = true;
+    };
+
+    mediaRecorder.start(1000); // Collecter par tranches de 1s
+    startTime = Date.now();
+    $('recDot').classList.add('recording');
+    $('startMasterRec').disabled = true;
+    $('stopMasterRec').disabled = false;
+
+    timerInterval = setInterval(() => {
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      const m = String(Math.floor(elapsed / 60)).padStart(2, '0');
+      const s = String(elapsed % 60).padStart(2, '0');
+      $('recTimer').textContent = `${m}:${s}`;
+    }, 1000);
+  };
+
+  $('stopMasterRec').onclick = () => {
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+      mediaRecorder.stop();
+    }
+  };
+
+  // Gestion Assistant IA (Compatible Ollama local ou passerelle distante)
+  function appendChat(sender, text) {
+    const d = document.createElement('div');
+    d.className = `msg ${sender}`;
+    d.textContent = text;
+    $('chat').appendChild(d);
+    $('chat').scrollTop = $('chat').scrollHeight;
+  }
+
+  $('sendAiBtn').onclick = async () => {
+    const text = $('userInput').value.trim();
+    if (!text) return;
+    appendChat('user', text);
+    $('userInput').value = '';
+
+    const endpoint = $('aiEndpoint').value;
+    const model = $('aiModelName').value;
+
+    try {
+      const res = await fetch(`${endpoint}/api/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: model, prompt: text, stream: false })
+      });
+      if (!res.ok) throw new Error("Erreur de connexion serveur IA");
+      const data = await res.json();
+      appendChat('ai', data.response || "Aucune réponse reçue.");
+    } catch (err) {
+      appendChat('ai', "Impossible de joindre Ollama (vérifiez l'URL réseau ou l'état local).");
+    }
+  };
+
+  // Liens Téléphone et WhatsApp
+  $('callBtn').onclick = () => {
+    const num = $('phoneNumber').value.trim();
+    if (num) window.location.href = `tel:${num}`;
+  };
+
+  $('waBtn').onclick = () => {
+    const num = $('phoneNumber').value.replace(/[^0-9]/g, '');
+    if (num) window.open(`https://wa.me/${num}`, '_blank');
+  };
+
+  loadDevices();
+</script>
+
+</body>
+</html>
