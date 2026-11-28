@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plateforme Météo Experte — Hybride Online / Ollama</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #131c31;
+      --border: #263554;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #f59e0b;
+      --good: #22c55e;
+      --warn: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    /* Bandeau défilant temps réel */
+    .ticker-wrap {
+      width: 100%; overflow: hidden; background: #070c17;
+      border-bottom: 1px solid var(--gold); padding: 10px 0;
+    }
+    .ticker {
+      display: inline-block; white-space: nowrap;
+      padding-left: 100%; animation: marquee 32s linear infinite;
+      font-weight: 600; font-size: 1rem; color: var(--gold);
+    }
+    .ticker:hover { animation-play-state: paused; }
+    @keyframes marquee {
+      0%   { transform: translate(0, 0); }
+      100% { transform: translate(-100%, 0); }
+    }
+
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; padding: 14px 20px; background: var(--panel);
+      border-bottom: 1px solid var(--border); gap: 10px;
+    }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select, button {
+      background: #0f172a; color: var(--text); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 6px; font-size: 0.95rem;
+    }
+    button.primary { background: var(--accent); color: #06101f; font-weight: 700; border: none; cursor: pointer; }
+    button.secondary { background: #1e293b; cursor: pointer; }
+    .status-badge {
+      padding: 5px 10px; border-radius: 20px; font-size: 0.85rem; font-weight: 700;
+    }
+    .online { background: rgba(34, 197, 94, 0.2); color: var(--good); border: 1px solid var(--good); }
+    .offline { background: rgba(239, 68, 68, 0.2); color: var(--warn); border: 1px solid var(--warn); }
+
+    .grid {
+      display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; padding: 16px;
+    }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 16px;
+    }
+    h2 { margin-top: 0; font-size: 1.15rem; color: var(--accent); }
+    #map { height: 390px; width: 100%; border-radius: 8px; border: 1px solid var(--border); }
+
+    .sim-bar {
+      margin-top: 12px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+      background: #0f172a; padding: 10px; border-radius: 8px;
+    }
+    .legend {
+      display: flex; gap: 10px; font-size: 0.82rem; margin-top: 8px; flex-wrap: wrap;
+    }
+    .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+
+    .models-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.92rem; }
+    .models-table th, .models-table td {
+      border-bottom: 1px solid var(--border); padding: 8px; text-align: left;
+    }
+    .ai-box {
+      background: #09101f; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; min-height: 150px; white-space: pre-wrap; line-height: 1.5;
+      font-size: 0.95rem; margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Bandeau défilant en temps réel -->
+  <div class="ticker-wrap">
+    <div class="ticker" id="tickerText">
+      INITIALISATION DU BULLETIN EXPERT MULTI-MODÈLES • EN ATTENTE DES DONNÉES...
+    </div>
+  </div>
+
+  <header>
+    <div>
+      <strong>MÉTÉO EXPERT IA</strong>
+      <span id="netStatus" class="status-badge online">EN LIGNE</span>
+    </div>
+    <div class="controls">
+      <input type="text" id="cityInput" value="Montréal" placeholder="Ville ou Lat,Lon" />
+      <input type="number" id="latInput" value="45.5017" step="0.01" style="width:95px" title="Latitude" />
+      <input type="number" id="lonInput" value="-73.5673" step="0.01" style="width:95px" title="Longitude" />
+      <button class="primary" onclick="fetchWeatherData()">Actualiser Bulletin</button>
+      <button class="secondary" onclick="loadOfflineCache()">Charger Cache Offline</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- Colonne Carte & Simulation -->
+    <div class="card">
+      <h2>Carte Météo Interactive & Simulation de Tendances</h2>
+      <div id="map"></div>
+
+      <div class="sim-bar">
+        <label><strong>Horizon simulation :</strong> +<span id="hourLabel">0</span>h</label>
+        <input type="range" id="timeSlider" min="0" max="72" value="0" style="flex:1" oninput="updateSimulation()" />
+        <select id="layerMode" onchange="updateSimulation()">
+          <option value="temp">Couleur : Température (°C)</option>
+          <option value="precip">Couleur : Précipitations (mm)</option>
+          <option value="wind">Couleur : Vent (km/h)</option>
+        </select>
+        <button class="secondary" onclick="togglePlay()">▶ Simuler</button>
+      </div>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#3b82f6"></i>Froid / Pluie faible</span>
+        <span><i class="dot" style="background:#22c55e"></i>Tempéré / Stable</span>
+        <span><i class="dot" style="background:#f59e0b"></i>Chaud / Pluie modérée</span>
+        <span><i class="dot" style="background:#ef4444"></i>Extrême / Alerte seuil</span>
+      </div>
+    </div>
+
+    <!-- Colonne Multi-modèles & IA Ollama -->
+    <div class="card">
+      <h2>Comparateur Multi-Modèles & Fiabilité</h2>
+      <div id="confidenceSummary">Indice de confiance : <strong>-- %</strong></div>
+
+      <table class="models-table">
+        <thead>
+          <tr>
+            <th>Modèle</th>
+            <th>Temp.</th>
+            <th>Pluie</th>
+            <th>Vent</th>
+            <th>Tendance</th>
+          </tr>
+        </thead>
+        <tbody id="modelsBody">
+          <tr><td colspan="5">Aucune donnée chargée.</td></tr>
+        </tbody>
+      </table>
+
+      <h2 style="margin-top:18px">Analyse Experte IA (Ollama Local)</h2>
+      <div class="controls">
+        <input type="text" id="ollamaModel" value="llama3" style="width:120px" title="Modèle Ollama" />
+        <button class="primary" onclick="askOllama()">Générer Bulletin IA</button>
+      </div>
+      <div class="ai-box" id="aiOutput">
+        Cliquez sur « Générer Bulletin IA » pour interroger votre modèle local Ollama (http://localhost:11434) sur la base des données actuelles ou en cache hors ligne.
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    let map, simCircle, radarLayer;
+    let weatherState = null;
+    let playTimer = null;
+
+    // Initialisation carte Leaflet
+    function initMap() {
+      map = L.map('map').setView([45.5017, -73.5673], 7);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap & CARTO'
+      }).addTo(map);
+
+      simCircle = L.circle([45.5017, -73.5673], {
+        radius: 45000,
+        color: '#38bdf8',
+        fillColor: '#38bdf8',
+        fillOpacity: 0.35
+      }).addTo(map);
+    }
+
+    function updateNetworkBadge() {
+      const badge = document.getElementById('netStatus');
+      if (navigator.onLine) {
+        badge.textContent = 'EN LIGNE';
+        badge.className = 'status-badge online';
+      } else {
+        badge.textContent = 'HORS LIGNE (CACHE)';
+        badge.className = 'status-badge offline';
+      }
+    }
+    window.addEventListener('online', updateNetworkBadge);
+    window.addEventListener('offline', updateNetworkBadge);
+
+    // Récupération multi-modèles via Open-Meteo (GEM, GFS, ECMWF/ICON)
+    async function fetchWeatherData() {
+      updateNetworkBadge();
+      const lat = parseFloat(document.getElementById('latInput').value);
+      const lon = parseFloat(document.getElementById('lonInput').value);
+      const city = document.getElementById('cityInput').value || `${lat},${lon}`;
+
+      map.setView([lat, lon], 7);
+      simCircle.setLatLng([lat, lon]);
+
+      if (!navigator.onLine) {
+        loadOfflineCache();
+        return;
+      }
+
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,precipitation,wind_speed_10m&models=gem_seamless,gfs_seamless,ecmwf_ifs025&forecast_days=3&timezone=auto`;
+
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        weatherState = { city, lat, lon, timestamp: new Date().toLocaleString(), data };
+        localStorage.setItem('meteo_expert_cache', JSON.stringify(weatherState));
+        renderWeather();
+      } catch (e) {
+        loadOfflineCache();
+      }
+    }
+
+    function loadOfflineCache() {
+      const raw = localStorage.getItem('meteo_expert_cache');
+      if (!raw) {
+        alert("Aucune donnée en cache hors ligne disponible.");
+        return;
+      }
+      weatherState = JSON.parse(raw);
+      document.getElementById('netStatus').textContent = 'MODE HORS LIGNE';
+      document.getElementById('netStatus').className = 'status-badge offline';
+      renderWeather();
+    }
+
+    function renderWeather() {
+      if (!weatherState || !weatherState.data || !weatherState.data.hourly) return;
+      updateSimulation();
+    }
+
+    function getColorForValue(mode, val) {
+      if (mode === 'temp') {
+        if (val <= 0) return '#3b82f6';
+        if (val <= 18) return '#22c55e';
+        if (val <= 28) return '#f59e0b';
+        return '#ef4444';
+      }
+      if (mode === 'precip') {
+        if (val === 0) return '#22c55e';
+        if (val < 2) return '#3b82f6';
+        if (val < 8) return '#f59e0b';
+        return '#ef4444';
+      }
+      if (val < 20) return '#22c55e';
+      if (val < 40) return '#f59e0b';
+      return '#ef4444';
+    }
+
+    function updateSimulation() {
+      if (!weatherState) return;
+      const h = parseInt(document.getElementById('timeSlider').value, 10);
+      const mode = document.getElementById('layerMode').value;
+      document.getElementById('hourLabel').textContent = h;
+
+      const hr = weatherState.data.hourly;
+      const models = [
+        { name: 'GEM (Canada)', t: hr.temperature_2m_gem_seamless?.[h], p: hr.precipitation_gem_seamless?.[h], w: hr.wind_speed_10m_gem_seamless?.[h] },
+        { name: 'ECMWF (Europe)', t: hr.temperature_2m_ecmwf_ifs025?.[h], p: hr.precipitation_ecmwf_ifs025?.[h], w: hr.wind_speed_10m_ecmwf_ifs025?.[h] },
+        { name: 'GFS (USA)', t: hr.temperature_2m_gfs_seamless?.[h], p: hr.precipitation_gfs_seamless?.[h], w: hr.wind_speed_10m_gfs_seamless?.[h] }
+      ];
+
+      // Calcul d'écart entre modèles pour estimer la probabilité/fiabilité
+      const temps = models.map(m => m.t).filter(v => typeof v === 'number');
+      const spread = temps.length > 1 ? (Math.max(...temps) - Math.min(...temps)) : 0;
+      const reliability = Math.max(45, Math.min(96, Math.round(95 - spread * 6 - h * 0.25)));
+
+      document.getElementById('confidenceSummary').innerHTML =
+        `Horizon +${h}h • Écart modèles : <strong>${spread.toFixed(1)} °C</strong> • Fiabilité estimée : <strong>${reliability} %</strong>`;
+
+      const tbody = document.getElementById('modelsBody');
+      tbody.innerHTML = models.map(m => {
+        const nextT = hr.temperature_2m_gem_seamless?.[Math.min(h + 3, 71)];
+        const trend = (typeof m.t === 'number' && typeof nextT === 'number')
+          ? (nextT > m.t + 0.5 ? '↗ Hausse' : nextT < m.t - 0.5 ? '↘ Baisse' : '→ Stable')
+          : '→ Stable';
+        return `<tr>
+          <td><strong>${m.name}</strong></td>
+          <td>${m.t ?? '--'} °C</td>
+          <td>${m.p ?? '--'} mm</td>
+          <td>${m.w ?? '--'} km/h</td>
+          <td>${trend}</td>
+        </tr>`;
+      }).join('');
+
+      const avgT = temps.length ? temps.reduce((a, b) => a + b, 0) / temps.length : 10;
+      const avgP = models[0].p ?? 0;
+      const avgW = models[0].w ?? 10;
+      const activeVal = mode === 'temp' ? avgT : mode === 'precip' ? avgP : avgW;
+      const color = getColorForValue(mode, activeVal);
+
+      simCircle.setStyle({ color, fillColor: color, radius: 35000 + avgW * 600 });
+      simCircle.bindPopup(`<strong>${weatherState.city} (+${h}h)</strong><br>Temp: ${avgT.toFixed(1)}°C | Pluie: ${avgP}mm | Vent: ${avgW}km/h`);
+
+      // Mise à jour du bandeau défilant
+      const timeStr = hr.time?.[h] || '';
+      document.getElementById('tickerText').textContent =
+        `BULLETIN TEMPS RÉEL [${weatherState.city.toUpperCase()}] • ÉCHÉANCE ${timeStr} (+${h}H) • TEMP MOY: ${avgT.toFixed(1)}°C • PRÉCIPITATIONS: ${avgP} MM • VENT: ${avgW} KM/H • FIABILITÉ MULTI-MODÈLES: ${reliability}% • DERNIÈRE SYNCHRO: ${weatherState.timestamp}`;
+    }
+
+    function togglePlay() {
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+        return;
+      }
+      playTimer = setInterval(() => {
+        const slider = document.getElementById('timeSlider');
+        slider.value = (parseInt(slider.value, 10) + 1) % 73;
+        updateSimulation();
+      }, 450);
+    }
+
+    // Appel local à Ollama (fonctionne 100% hors ligne)
+    async function askOllama() {
+      if (!weatherState) {
+        alert("Chargez d'abord les données météo (en ligne ou depuis le cache).");
+        return;
+      }
+      const model = document.getElementById('ollamaModel').value || 'llama3';
+      const out = document.getElementById('aiOutput');
+      out.textContent = "Analyse en cours via Ollama local...";
+
+      const h = parseInt(document.getElementById('timeSlider').value, 10);
+      const hr = weatherState.data.hourly;
+      const prompt = `Tu es un météorologue expert. Analyse ces données pour ${weatherState.city} à l'échéance +${h}h (${hr.time?.[h]}):
+- GEM: ${hr.temperature_2m_gem_seamless?.[h]}°C, pluie ${hr.precipitation_gem_seamless?.[h]}mm, vent ${hr.wind_speed_10m_gem_seamless?.[h]}km/h
+- ECMWF: ${hr.temperature_2m_ecmwf_ifs025?.[h]}°C, pluie ${hr.precipitation_ecmwf_ifs025?.[h]}mm, vent ${hr.wind_speed_10m_ecmwf_ifs025?.[h]}km/h
+- GFS: ${hr.temperature_2m_gfs_seamless?.[h]}°C, pluie ${hr.precipitation_gfs_seamless?.[h]}mm, vent ${hr.wind_speed_10m_gfs_seamless?.[h]}km/h
+Donne : 1) la tendance dominante, 2) le niveau de fiabilité selon la convergence des modèles, 3) les risques ou recommandations pratiques en 5 lignes claires.`;
+
+      try {
+        const res = await fetch('http://localhost:11434/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model, prompt, stream: false })
+        });
+        const json = await res.json();
+        out.textContent = json.response || "Réponse vide d'Ollama.";
+      } catch (err) {
+        out.textContent = "Impossible de joindre Ollama sur http://localhost:11434.\nVérifiez qu'Ollama est lancé avec OLLAMA_ORIGINS=\"*\" pour autoriser l'accès depuis le navigateur.";
+      }
+    }
+
+    initMap();
+    fetchWeatherData();
+  </script>
+</body>
+</html>
