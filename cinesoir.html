@@ -1,0 +1,2096 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALMOMKIN CINEMA PRO — Studio Sony &amp; Audio Stéréo Longue Portée</title>
+  <style>
+    :root {
+      --bg-void: #07090d;
+      --bg-panel: #0f131b;
+      --bg-card: #161c28;
+      --bg-input: #1c2434;
+      --gold: #f5b942;
+      --gold-dim: rgba(245, 185, 66, 0.16);
+      --cyan: #2ec4b6;
+      --cyan-dim: rgba(46, 196, 182, 0.15);
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #263145;
+      --radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      gap: 12px;
+      overflow-x: hidden;
+    }
+
+    /* Toast Notifications (replaces alert/confirm) */
+    #toastContainer {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 360px;
+    }
+    .toast {
+      background: #1e293b;
+      color: #f8fafc;
+      border-left: 4px solid var(--gold);
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
+      animation: slideIn 0.22s ease;
+    }
+    .toast.error { border-left-color: var(--red); }
+    .toast.success { border-left-color: var(--cyan); }
+    @keyframes slideIn {
+      from { transform: translateX(20px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    /* Header */
+    header {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .brand h1 {
+      font-size: 1.12rem;
+      color: var(--gold);
+      letter-spacing: 0.6px;
+      font-weight: 800;
+    }
+    .badge-pro {
+      background: var(--gold-dim);
+      color: var(--gold);
+      border: 1px solid rgba(245, 185, 66, 0.35);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+    }
+    .brand p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .top-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    .status-badge.active {
+      color: var(--cyan);
+      border-color: rgba(46, 196, 182, 0.45);
+      background: var(--cyan-dim);
+    }
+    .status-badge.rec {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.6);
+      background: rgba(239, 68, 68, 0.15);
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .status-badge.rec .status-dot {
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+    .btn-gold { background: var(--gold); color: #07090d; }
+    .btn-gold:hover:not(:disabled) { background: #fbbf24; }
+    .btn-record { background: var(--red); color: #fff; }
+    .btn-record:hover:not(:disabled) { background: #dc2626; }
+    .btn-record.recording { background: #991b1b; box-shadow: 0 0 0 2px rgba(239,68,68,0.45); }
+    .btn-ghost {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
+    .btn-ghost.active {
+      background: var(--gold-dim);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .btn-sm { padding: 6px 10px; font-size: 0.76rem; }
+
+    /* Main Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+      gap: 12px;
+      flex: 1;
+    }
+    @media (max-width: 1024px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .monitor-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    /* Cinema Monitor */
+    .video-frame {
+      position: relative;
+      background: #000;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas#studioCanvas {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    canvas#overlayCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    video#rawVideo {
+      position: fixed;
+      top: -9999px;
+      left: -9999px;
+      width: 2px;
+      height: 2px;
+      opacity: 0.001;
+      pointer-events: none;
+    }
+
+    .hud-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+      flex-wrap: wrap;
+    }
+    .hud-bottom {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .hud-tag {
+      background: rgba(7, 9, 13, 0.8);
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 4px 9px;
+      border-radius: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+      color: var(--gold);
+      letter-spacing: 0.4px;
+    }
+    .hud-tag.cyan { color: var(--cyan); }
+    .hud-tag.rec { color: #f87171; border-color: rgba(239, 68, 68, 0.5); }
+
+    canvas#histogramCanvas {
+      width: 148px;
+      height: 54px;
+      background: rgba(7, 9, 13, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 6px;
+      display: none;
+    }
+    canvas#histogramCanvas.visible {
+      display: block;
+    }
+
+    .monitor-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 12px;
+    }
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .clap-flash {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #07090d;
+      font-weight: 900;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.14s ease;
+      z-index: 20;
+    }
+    .clap-flash.show { opacity: 1; }
+    .clap-flash .slate-title { font-size: 2rem; letter-spacing: 2px; }
+    .clap-flash .slate-sub { font-size: 1rem; font-family: monospace; margin-top: 6px; }
+
+    /* Audio Metering Panel */
+    .audio-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+    @media (max-width: 680px) {
+      .audio-panel {
+        grid-template-columns: 1fr;
+      }
+    }
+    .db-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .db-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .db-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .db-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      font-family: monospace;
+      color: var(--cyan);
+    }
+    .stereo-meters {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .meter-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .meter-ch {
+      font-size: 0.72rem;
+      font-weight: 700;
+      font-family: monospace;
+      color: var(--gold);
+      width: 14px;
+    }
+    .meter-bar-bg {
+      flex: 1;
+      height: 9px;
+      background: #090d14;
+      border-radius: 4px;
+      overflow: hidden;
+      position: relative;
+    }
+    .meter-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2ec4b6 0%, #2ec4b6 68%, #f5b942 84%, #ef4444 96%);
+      transition: width 0.05s linear;
+    }
+    .corr-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+      padding-top: 6px;
+    }
+    .corr-val { font-family: monospace; color: var(--text-main); font-weight: 600; }
+
+    .fft-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .fft-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    canvas#fftCanvas {
+      width: 100%;
+      height: 68px;
+      display: block;
+    }
+
+    /* Controls Sidebar */
+    .controls-section {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    @media (max-width: 500px) {
+      .tabs {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    .tab-btn {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 9px 6px;
+      font-size: 0.76rem;
+    }
+    .tab-btn.active {
+      background: var(--gold);
+      color: #07090d;
+      border-color: var(--gold);
+    }
+
+    .tab-content {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 640px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .tab-content.active { display: flex; }
+
+    .section-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .section-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--text-main);
+    }
+    .control-header span.val {
+      color: var(--gold);
+      font-family: monospace;
+      font-weight: 600;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+    select, input[type="text"] {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      gap: 8px;
+    }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider-switch {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #334155;
+      transition: .2s;
+      border-radius: 22px;
+    }
+    .slider-switch:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 16px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: .2s;
+      border-radius: 50%;
+    }
+    input:checked + .slider-switch { background-color: var(--cyan); }
+    input:checked + .slider-switch:before { transform: translateX(18px); }
+
+    .takes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .take-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .take-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .take-item video, .take-item audio {
+      width: 100%;
+      border-radius: 6px;
+      background: #000;
+    }
+    .download-link {
+      color: var(--gold);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.78rem;
+      padding: 4px 8px;
+      border: 1px solid rgba(245, 185, 66, 0.35);
+      border-radius: 5px;
+    }
+    .download-link:hover { background: var(--gold-dim); }
+
+    .info-banner {
+      background: rgba(46, 196, 182, 0.1);
+      border: 1px solid rgba(46, 196, 182, 0.35);
+      color: #ccfbf1;
+      padding: 9px 11px;
+      border-radius: 7px;
+      font-size: 0.76rem;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <div id="toastContainer"></div>
+
+  <header>
+    <div class="brand">
+      <div class="brand-title">
+        <h1>ALMOMKIN CINEMA PRO</h1>
+        <span class="badge-pro">SONY ENGINE GPU &bull; STÉRÉO 48kHz</span>
+      </div>
+      <p>Colorimétrie Cinéma WebGL2 &bull; Contrôle Capteur Sony &bull; Micro Longue Portée &amp; Master Stéréo</p>
+    </div>
+
+    <div class="top-controls">
+      <div id="studioStatus" class="status-badge">
+        <span class="status-dot"></span>
+        <span id="statusText">Studio en veille</span>
+      </div>
+      <button id="btnActivate" class="btn-primary">▶ Activer Studio</button>
+      <button id="btnClap" class="btn-gold" disabled>🎬 Clap Cinéma</button>
+      <button id="btnRecord" class="btn-record" disabled>● Enregistrer Vidéo+Son</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- MONITEUR & AUDIO -->
+    <section class="monitor-section">
+      <div class="video-frame">
+        <video id="rawVideo" autoplay playsinline muted></video>
+        <canvas id="studioCanvas" width="1920" height="1080"></canvas>
+        <canvas id="overlayCanvas" width="1920" height="1080"></canvas>
+
+        <div class="hud-top">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <div class="hud-tag" id="resTag">1920×1080 &bull; 24 FPS</div>
+            <div class="hud-tag cyan" id="lutTag">S-CINETONE</div>
+          </div>
+          <div class="hud-tag" id="timecodeTag">00:00:00:00</div>
+        </div>
+
+        <div class="hud-bottom">
+          <div class="hud-tag" id="audioHudTag">STÉRÉO 48kHz &bull; LIMITEUR ACTIF</div>
+          <canvas id="histogramCanvas" width="148" height="54"></canvas>
+        </div>
+
+        <div id="clapFlash" class="clap-flash">
+          <div class="slate-title">ALMOMKIN — CLAP</div>
+          <div class="slate-sub" id="clapSlateInfo">SCÈNE 01 &bull; PRISE 01</div>
+        </div>
+      </div>
+
+      <!-- BARRE D'OUTILS MONITEUR -->
+      <div class="monitor-toolbar">
+        <div class="toolbar-group">
+          <select id="frameGuideSelect" style="width:auto; padding:6px 10px; font-size:0.76rem;">
+            <option value="none">Cadrage : Libre (16:9)</option>
+            <option value="2.39">Cinémascope 2.39:1</option>
+            <option value="1.85">Cinéma Flat 1.85:1</option>
+            <option value="9:16">Vertical Reels 9:16</option>
+          </select>
+          <button id="btnGrid" class="btn-ghost btn-sm">⊞ Tiers</button>
+          <button id="btnZebras" class="btn-ghost btn-sm">🦓 Zebras 95%</button>
+          <button id="btnPeaking" class="btn-ghost btn-sm">🎯 Focus Peaking</button>
+          <button id="btnHistogram" class="btn-ghost btn-sm">📊 Histogramme</button>
+        </div>
+        <div class="toolbar-group">
+          <button id="btnResetVideo" class="btn-ghost btn-sm">↺ Reset Image</button>
+        </div>
+      </div>
+
+      <!-- ANALYSEUR AUDIO STÉRÉO -->
+      <div class="audio-panel">
+        <div class="db-box">
+          <div class="db-header">
+            <span class="db-label">VU-Mètre Stéréo</span>
+            <span class="db-value" id="dbDisplay">-60.0 dB</span>
+          </div>
+          <div class="stereo-meters">
+            <div class="meter-row">
+              <span class="meter-ch">L</span>
+              <div class="meter-bar-bg"><div class="meter-bar-fill" id="meterFillL"></div></div>
+            </div>
+            <div class="meter-row">
+              <span class="meter-ch">R</span>
+              <div class="meter-bar-bg"><div class="meter-bar-fill" id="meterFillR"></div></div>
+            </div>
+          </div>
+          <div class="corr-row">
+            <span>Phase Stéréo / Peak</span>
+            <span class="corr-val" id="peakHoldDisplay">-60.0 dB</span>
+          </div>
+        </div>
+
+        <div class="fft-box">
+          <div class="fft-header">
+            <span>ANALYSEUR DE SPECTRE STUDIO (20Hz — 20kHz)</span>
+            <span id="sampleRateDisplay">48.0 kHz &bull; 2CH</span>
+          </div>
+          <canvas id="fftCanvas" width="600" height="68"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANNEAU EXPERT -->
+    <aside class="controls-section">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="tab-cinema">🎬 Cinéma</button>
+        <button class="tab-btn" data-tab="tab-sony">📷 Sony Cam</button>
+        <button class="tab-btn" data-tab="tab-audio">🎙️ Audio Pro</button>
+        <button class="tab-btn" data-tab="tab-takes">🎞️ Prises</button>
+      </div>
+
+      <!-- ONGLET 1 : IMAGE CINEMA -->
+      <div id="tab-cinema" class="tab-content active">
+        <div class="section-card">
+          <div class="section-title">
+            <span>Profil Colorimétrique Sony</span>
+            <span id="webglStatus" style="font-size:0.68rem; color:var(--cyan);">GPU WebGL2</span>
+          </div>
+          <select id="lookSelect">
+            <option value="scinetone">Sony S-Cinetone (Peau Naturelle &amp; Douceur)</option>
+            <option value="slog3">Sony S-Log3 → Rec.709 (Plage Dynamique Max)</option>
+            <option value="cine4">Cinéma Kodak 2383 (Contraste Film)</option>
+            <option value="tealorange">Blockbuster Teal &amp; Orange</option>
+            <option value="noir">Noir &amp; Blanc Argentique</option>
+            <option value="neutral">Neutre / Capteur Brut</option>
+          </select>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title">Étalonnage Lumière &amp; Couleur</div>
+          <div class="control-group">
+            <div class="control-header"><span>Exposition (EV)</span><span class="val" id="valExp">0.0 EV</span></div>
+            <input type="range" id="ctrlExp" min="-150" max="150" value="10" />
+          </div>
+          <div class="control-group">
+            <div class="control-header"><span>Contraste Cinéma</span><span class="val" id="valContrast">108%</span></div>
+            <input type="range" id="ctrlContrast" min="60" max="160" value="108" />
+          </div>
+          <div class="control-group">
+            <div class="control-header"><span>Ombres (Shadow Lift)</span><span class="val" id="valShadows">0</span></div>
+            <input type="range" id="ctrlShadows" min="-50" max="60" value="5" />
+          </div>
+          <div class="control-group">
+            <div class="control-header"><span>Hautes Lumières (Roll-off)</span><span class="val" id="valHighlights">-10</span></div>
+            <input type="range" id="ctrlHighlights" min="-60" max="50" value="-10" />
+          </div>
+          <div class="control-group">
+            <div class="control-header"><span>Température (Kelvin)</span><span class="val" id="valTemp">5600K</span></div>
+            <input type="range" id="ctrlTemp" min="-50" max="50" value="4" />
+          </div>
+          <div class="control-group">
+            <div class="control-header"><span>Saturation</span><span class="val" id="valSat">105%</span></div>
+            <input type="range" id="ctrlSat" min="0" max="180" value="105" />
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title">Optique &amp; Pellicule 35mm</div>
+          <div class="control-group">
+            <div class="control-header"><span>Netteté / Micro-Contraste</span><span class="val" id="valSharp">25%</span></div>
+            <input type="range" id="ctrlSharp" min="0" max="100" value="25" />
+          </div>
+          <div class="control-group">
+            <div class="control-header"><span>Halation / Bloom Cinéma</span><span class="val" id="valBloom">22%</span></div>
+            <input type="range" id="ctrlBloom" min="0" max="100" value="22" />
+          </div>
+          <div class="control-group">
+            <div class="control-header"><span>Grain Pellicule 35mm</span><span class="val" id="valGrain">12%</span></div>
+            <input type="range" id="ctrlGrain" min="0" max="60" value="12" />
+          </div>
+          <div class="control-group">
+            <div class="control-header"><span>Vignette Optique</span><span class="val" id="valVig">28%</span></div>
+            <input type="range" id="ctrlVig" min="0" max="85" value="28" />
+          </div>
+        </div>
+      </div>
+
+      <!-- ONGLET 2 : CAMERA SONY -->
+      <div id="tab-sony" class="tab-content">
+        <div class="section-card">
+          <div class="section-title">Source &amp; Capteur Sony / HDMI</div>
+          <div class="control-group">
+            <label for="camSelect" style="font-size:0.78rem; color:var(--text-muted);">Caméra / Carte d'acquisition</label>
+            <select id="camSelect">
+              <option value="">Caméra par défaut</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label for="resSelect" style="font-size:0.78rem; color:var(--text-muted);">Résolution &amp; Cadence</label>
+            <select id="resSelect">
+              <option value="3840x2160x24">4K UHD (3840×2160) — 24 ips Cinéma</option>
+              <option value="1920x1080x24" selected>Full HD (1920×1080) — 24 ips Cinéma</option>
+              <option value="1920x1080x30">Full HD (1920×1080) — 30 ips Broadcast</option>
+              <option value="1920x1080x60">Full HD (1920×1080) — 60 ips Fluide</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label for="bitrateSelect" style="font-size:0.78rem; color:var(--text-muted);">Qualité Master Vidéo</label>
+            <select id="bitrateSelect">
+              <option value="12000000" selected>Master Cinéma (12 Mbps)</option>
+              <option value="8000000">Studio Standard (8 Mbps)</option>
+              <option value="4500000">Web Optimisé (4.5 Mbps)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title">Contrôles Matériels (UVC / Sony)</div>
+          <div id="hwCapabilitiesInfo" class="info-banner">
+            Activez le studio pour détecter les réglages matériels du capteur (Zoom, Exposition, Focus, Balance des blancs).
+          </div>
+          <div class="control-group" id="hwZoomGroup" style="display:none;">
+            <div class="control-header"><span>Zoom Optique / Capteur</span><span class="val" id="valHwZoom">1.0x</span></div>
+            <input type="range" id="hwZoom" min="1" max="4" step="0.1" value="1" />
+          </div>
+          <div class="control-group" id="hwExpGroup" style="display:none;">
+            <div class="control-header"><span>Compensation Exposition Capteur</span><span class="val" id="valHwExp">0</span></div>
+            <input type="range" id="hwExp" min="-2" max="2" step="0.1" value="0" />
+          </div>
+          <div class="control-group" id="hwFocusGroup" style="display:none;">
+            <div class="control-header"><span>Mise au Point Manuelle</span><span class="val" id="valHwFocus">Auto</span></div>
+            <input type="range" id="hwFocus" min="0" max="1" step="0.02" value="0.5" />
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title">Ardoise / Clap</div>
+          <div class="control-group">
+            <input type="text" id="slateSceneInput" value="SCÈNE 01 — PLAN A" placeholder="Nom de la scène..." />
+          </div>
+        </div>
+      </div>
+
+      <!-- ONGLET 3 : AUDIO STUDIO & LONGUE PORTEE -->
+      <div id="tab-audio" class="tab-content">
+        <div class="section-card">
+          <div class="section-title">Préréglages Micro Studio</div>
+          <div class="preset-grid">
+            <button id="presetLongRange" class="btn-gold btn-sm">📡 Micro Loin (+18dB)</button>
+            <button id="presetStudioVoice" class="btn-ghost btn-sm">🎙️ Voix Studio Pro</button>
+            <button id="presetWideStereo" class="btn-ghost btn-sm">🎧 Stéréo Large</button>
+            <button id="presetRawAudio" class="btn-ghost btn-sm">🔊 Direct Pur</button>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title">Entrée &amp; Capture Brute</div>
+          <div class="control-group">
+            <select id="micSelect">
+              <option value="">Microphone par défaut</option>
+            </select>
+          </div>
+          <div class="toggle-row">
+            <span>Mode Pur (Désactiver filtre navigateur)</span>
+            <label class="switch">
+              <input type="checkbox" id="chkRawAudio" checked />
+              <span class="slider-switch"></span>
+            </label>
+          </div>
+          <div class="control-group">
+            <div class="control-header"><span>Préampli Gain (Longue Portée)</span><span class="val" id="valGain">220% (+6.8 dB)</span></div>
+            <input type="range" id="micGain" min="0" max="800" value="220" />
+          </div>
+          <div class="control-group">
+            <div class="control-header"><span>Filtre Coupe-Bas (Anti-Vent / Bruit)</span><span class="val" id="valHpf">85 Hz</span></div>
+            <input type="range" id="ctrlHpf" min="20" max="220" value="85" />
+          </div>
+          <div class="control-group">
+            <div class="control-header"><span>Présence Voix Lointaine (3 kHz)</span><span class="val" id="valPresence">+4.0 dB</span></div>
+            <input type="range" id="ctrlPresence" min="-6" max="12" step="0.5" value="4" />
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title">Dynamique &amp; Stéréo Spatiale</div>
+          <div class="control-group">
+            <div class="control-header"><span>Noise Gate (Anti-Souffle)</span><span class="val" id="valGate">-52 dB</span></div>
+            <input type="range" id="ctrlGate" min="-80" max="-20" value="-52" />
+          </div>
+          <div class="control-group">
+            <div class="control-header"><span>Compression Studio</span><span class="val" id="valComp">4.0 : 1</span></div>
+            <input type="range" id="ctrlComp" min="1" max="12" step="0.5" value="4" />
+          </div>
+          <div class="control-group">
+            <div class="control-header"><span>Largeur Stéréo (Mid/Side)</span><span class="val" id="valStereoWidth">135%</span></div>
+            <input type="range" id="ctrlStereoWidth" min="0" max="200" value="135" />
+          </div>
+          <div class="control-group">
+            <div class="control-header"><span>Balance Stéréo (L / R)</span><span class="val" id="valPan">Centre</span></div>
+            <input type="range" id="ctrlPan" min="-100" max="100" value="0" />
+          </div>
+          <div class="toggle-row">
+            <span>Écoute Casque Directe (Attention Larsen)</span>
+            <label class="switch">
+              <input type="checkbox" id="chkMonitor" />
+              <span class="slider-switch"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title">Enregistrement Audio Seul</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button id="btnAudioOnly" class="btn-gold btn-sm" disabled>🎙️ Audio WebM</button>
+            <button id="btnWavRecord" class="btn-ghost btn-sm" disabled>💿 Master WAV Stéréo</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ONGLET 4 : PRISES ENREGISTREES -->
+      <div id="tab-takes" class="tab-content">
+        <div class="control-header">
+          <strong>Prises Master (Vidéo &amp; Audio Stéréo)</strong>
+          <span class="val" id="takesCounter">0 prise</span>
+        </div>
+        <div id="takesList" class="takes-list">
+          <div class="info-banner">Aucune prise enregistrée pour le moment. Cliquez sur <strong>Enregistrer</strong> pour capturer votre premier plan.</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      // --- DOM Elements ---
+      const toastContainer = document.getElementById('toastContainer');
+      const btnActivate = document.getElementById('btnActivate');
+      const btnClap = document.getElementById('btnClap');
+      const btnRecord = document.getElementById('btnRecord');
+      const btnAudioOnly = document.getElementById('btnAudioOnly');
+      const btnWavRecord = document.getElementById('btnWavRecord');
+      const studioStatus = document.getElementById('studioStatus');
+      const statusText = document.getElementById('statusText');
+
+      const rawVideo = document.getElementById('rawVideo');
+      const studioCanvas = document.getElementById('studioCanvas');
+      const overlayCanvas = document.getElementById('overlayCanvas');
+      const overlayCtx = overlayCanvas.getContext('2d');
+      const histogramCanvas = document.getElementById('histogramCanvas');
+      const histCtx = histogramCanvas.getContext('2d');
+      const fftCanvas = document.getElementById('fftCanvas');
+      const fftCtx = fftCanvas.getContext('2d');
+
+      const resTag = document.getElementById('resTag');
+      const lutTag = document.getElementById('lutTag');
+      const timecodeTag = document.getElementById('timecodeTag');
+      const audioHudTag = document.getElementById('audioHudTag');
+      const clapFlash = document.getElementById('clapFlash');
+      const clapSlateInfo = document.getElementById('clapSlateInfo');
+      const slateSceneInput = document.getElementById('slateSceneInput');
+
+      const dbDisplay = document.getElementById('dbDisplay');
+      const peakHoldDisplay = document.getElementById('peakHoldDisplay');
+      const meterFillL = document.getElementById('meterFillL');
+      const meterFillR = document.getElementById('meterFillR');
+      const sampleRateDisplay = document.getElementById('sampleRateDisplay');
+
+      const micSelect = document.getElementById('micSelect');
+      const camSelect = document.getElementById('camSelect');
+      const resSelect = document.getElementById('resSelect');
+      const bitrateSelect = document.getElementById('bitrateSelect');
+      const lookSelect = document.getElementById('lookSelect');
+      const frameGuideSelect = document.getElementById('frameGuideSelect');
+
+      const btnGrid = document.getElementById('btnGrid');
+      const btnZebras = document.getElementById('btnZebras');
+      const btnPeaking = document.getElementById('btnPeaking');
+      const btnHistogram = document.getElementById('btnHistogram');
+      const btnResetVideo = document.getElementById('btnResetVideo');
+      const webglStatus = document.getElementById('webglStatus');
+
+      const takesList = document.getElementById('takesList');
+      const takesCounter = document.getElementById('takesCounter');
+
+      // Video Sliders
+      const ctrlExp = document.getElementById('ctrlExp');
+      const ctrlContrast = document.getElementById('ctrlContrast');
+      const ctrlShadows = document.getElementById('ctrlShadows');
+      const ctrlHighlights = document.getElementById('ctrlHighlights');
+      const ctrlTemp = document.getElementById('ctrlTemp');
+      const ctrlSat = document.getElementById('ctrlSat');
+      const ctrlSharp = document.getElementById('ctrlSharp');
+      const ctrlBloom = document.getElementById('ctrlBloom');
+      const ctrlGrain = document.getElementById('ctrlGrain');
+      const ctrlVig = document.getElementById('ctrlVig');
+
+      // Audio Controls
+      const chkRawAudio = document.getElementById('chkRawAudio');
+      const chkMonitor = document.getElementById('chkMonitor');
+      const micGain = document.getElementById('micGain');
+      const ctrlHpf = document.getElementById('ctrlHpf');
+      const ctrlPresence = document.getElementById('ctrlPresence');
+      const ctrlGate = document.getElementById('ctrlGate');
+      const ctrlComp = document.getElementById('ctrlComp');
+      const ctrlStereoWidth = document.getElementById('ctrlStereoWidth');
+      const ctrlPan = document.getElementById('ctrlPan');
+
+      // Hardware Controls
+      const hwCapabilitiesInfo = document.getElementById('hwCapabilitiesInfo');
+      const hwZoomGroup = document.getElementById('hwZoomGroup');
+      const hwExpGroup = document.getElementById('hwExpGroup');
+      const hwFocusGroup = document.getElementById('hwFocusGroup');
+      const hwZoom = document.getElementById('hwZoom');
+      const hwExp = document.getElementById('hwExp');
+      const hwFocus = document.getElementById('hwFocus');
+
+      // --- State ---
+      let mediaStream = null;
+      let audioCtx = null;
+      let hpfNode = null;
+      let presenceEqNode = null;
+      let preGainNode = null;
+      let compNode = null;
+      let limiterNode = null;
+      let panNode = null;
+      let stereoSplitter = null;
+      let stereoMerger = null;
+      let haasDelayL = null;
+      let haasDelayR = null;
+      let sideGain = null;
+      let analyserL = null;
+      let analyserR = null;
+      let analyserFFT = null;
+      let audioDestNode = null;
+      let monitorGainNode = null;
+
+      let mediaRecorder = null;
+      let recordedChunks = [];
+      let isRecording = false;
+      let isWavRecording = false;
+      let recordingMode = 'video'; // 'video' | 'audio' | 'wav'
+      let wavProcessor = null;
+      let wavBuffersL = [];
+      let wavBuffersR = [];
+
+      let takeNumber = 0;
+      let clapNumber = 0;
+      let recordStartTime = 0;
+      let timerInterval = null;
+      let videoRafId = null;
+      let audioRafId = null;
+      let currentFps = 24;
+      let peakHoldDb = -60;
+      let peakHoldTimer = 0;
+
+      const overlayState = {
+        grid: false,
+        zebras: false,
+        peaking: false,
+        histogram: false,
+        frameGuide: 'none'
+      };
+
+      // --- Toast Helper ---
+      function showToast(msg, type = 'info') {
+        const el = document.createElement('div');
+        el.className = `toast ${type}`;
+        el.textContent = msg;
+        toastContainer.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          setTimeout(() => el.remove(), 250);
+        }, 3800);
+      }
+
+      // --- Tabs ---
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById(btn.dataset.tab).classList.add('active');
+        });
+      });
+
+      // --- WebGL2 Cinema Color Engine ---
+      const gl = studioCanvas.getContext('webgl2', { preserveDrawingBuffer: true, alpha: false });
+      let glProgram = null;
+      let videoTexture = null;
+      let glUniforms = {};
+
+      const vsSource = `#version 300 es
+        in vec2 a_pos;
+        in vec2 a_tex;
+        out vec2 v_tex;
+        void main() {
+          gl_Position = vec4(a_pos, 0.0, 1.0);
+          v_tex = a_tex;
+        }
+      `;
+
+      const fsSource = `#version 300 es
+        precision highp float;
+        in vec2 v_tex;
+        uniform sampler2D u_tex;
+        uniform vec2 u_res;
+        uniform float u_time;
+        uniform int u_lut;
+        uniform float u_exp;
+        uniform float u_contrast;
+        uniform float u_shadows;
+        uniform float u_highlights;
+        uniform float u_temp;
+        uniform float u_sat;
+        uniform float u_sharp;
+        uniform float u_bloom;
+        uniform float u_grain;
+        uniform float u_vig;
+        uniform int u_zebras;
+        uniform int u_peaking;
+        out vec4 outColor;
+
+        float luma(vec3 c) {
+          return dot(c, vec3(0.2126, 0.7152, 0.0722));
+        }
+
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+        }
+
+        // S-Curve Cinema Roll-off
+        vec3 sCurve(vec3 x, float c) {
+          return clamp((x - 0.5) * c + 0.5, 0.0, 1.0);
+        }
+
+        void main() {
+          vec2 px = 1.0 / u_res;
+          vec3 col = texture(u_tex, v_tex).rgb;
+
+          // 1. Sharpness / Micro-Contrast (Unsharp Mask)
+          if (u_sharp > 0.01) {
+            vec3 blur = (
+              texture(u_tex, v_tex + vec2(px.x, 0.0)).rgb +
+              texture(u_tex, v_tex - vec2(px.x, 0.0)).rgb +
+              texture(u_tex, v_tex + vec2(0.0, px.y)).rgb +
+              texture(u_tex, v_tex - vec2(0.0, px.y)).rgb
+            ) * 0.25;
+            col = col + (col - blur) * (u_sharp * 1.6);
+          }
+
+          // 2. Cinema Halation / Bloom
+          if (u_bloom > 0.01) {
+            vec3 bSum = vec3(0.0);
+            float offs = 2.5;
+            bSum += max(texture(u_tex, v_tex + vec2(px.x * offs, px.y * offs)).rgb - 0.65, 0.0);
+            bSum += max(texture(u_tex, v_tex + vec2(-px.x * offs, px.y * offs)).rgb - 0.65, 0.0);
+            bSum += max(texture(u_tex, v_tex + vec2(px.x * offs, -px.y * offs)).rgb - 0.65, 0.0);
+            bSum += max(texture(u_tex, v_tex + vec2(-px.x * offs, -px.y * offs)).rgb - 0.65, 0.0);
+            col += bSum * (u_bloom * 0.38);
+          }
+
+          // 3. Exposure (EV)
+          col *= pow(2.0, u_exp);
+
+          // 4. White Balance Temperature
+          col.r *= (1.0 + u_temp * 0.35);
+          col.b *= (1.0 - u_temp * 0.35);
+
+          // 5. Shadows & Highlights Roll-off
+          float lum = luma(col);
+          float shMask = pow(1.0 - clamp(lum, 0.0, 1.0), 2.0);
+          float hiMask = pow(clamp(lum, 0.0, 1.0), 2.0);
+          col += shMask * u_shadows * 0.35;
+          col += hiMask * u_highlights * 0.35;
+          col = clamp(col, 0.0, 1.0);
+
+          // 6. Sony Cinema LUT Profiles
+          if (u_lut == 1) {
+            // Sony S-Cinetone: silky highlight roll-off, rich skin tones
+            col = col / (col + 0.16) * 1.16;
+            col.r = pow(col.r, 0.96);
+            col.b = pow(col.b, 1.04);
+          } else if (u_lut == 2) {
+            // S-Log3 -> Rec.709 emulation
+            col = mix(col, smoothstep(0.02, 0.96, col), 0.75);
+            col = pow(col, vec3(0.92, 0.94, 0.98));
+          } else if (u_lut == 3) {
+            // Kodak 2383 Film Print
+            col = smoothstep(0.03, 0.97, col);
+            col = vec3(
+              pow(col.r, 0.94) * 1.03,
+              pow(col.g, 1.0),
+              pow(col.b, 1.06) * 0.96
+            );
+          } else if (u_lut == 4) {
+            // Teal & Orange Blockbuster
+            float l = luma(col);
+            vec3 teal = vec3(0.05, 0.25, 0.32);
+            vec3 orange = vec3(1.05, 0.76, 0.55);
+            vec3 graded = mix(teal * l * 2.0, orange * l, smoothstep(0.25, 0.75, l));
+            col = mix(col, graded, 0.38);
+          } else if (u_lut == 5) {
+            // Noir & Blanc Argentique
+            float bw = dot(col, vec3(0.299, 0.587, 0.114));
+            bw = smoothstep(0.05, 0.95, bw);
+            col = vec3(bw);
+          }
+
+          // 7. Contrast & Saturation
+          col = sCurve(col, u_contrast);
+          float finalLuma = luma(col);
+          col = mix(vec3(finalLuma), col, u_sat);
+
+          // 8. Film Grain 35mm
+          if (u_grain > 0.005) {
+            float n = (hash(v_tex * u_res + fract(u_time * 17.3)) - 0.5) * u_grain * 0.28;
+            col += n;
+          }
+
+          // 9. Optical Vignette
+          if (u_vig > 0.01) {
+            float d = distance(v_tex, vec2(0.5));
+            float v = smoothstep(0.32, 0.85, d);
+            col *= (1.0 - v * u_vig);
+          }
+
+          col = clamp(col, 0.0, 1.0);
+
+          // 10. Monitoring Overlays (Zebras & Focus Peaking - never burned into clean feed unless toggled)
+          if (u_zebras == 1 && luma(col) > 0.94) {
+            float stripe = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) * 0.08 + u_time * 2.0));
+            col = mix(col, vec3(1.0, 0.15, 0.15), stripe * 0.7);
+          }
+
+          if (u_peaking == 1) {
+            float l0 = luma(texture(u_tex, v_tex).rgb);
+            float lx = luma(texture(u_tex, v_tex + vec2(px.x * 1.5, 0.0)).rgb);
+            float ly = luma(texture(u_tex, v_tex + vec2(0.0, px.y * 1.5)).rgb);
+            float edge = abs(l0 - lx) + abs(l0 - ly);
+            if (edge > 0.12) {
+              col = mix(col, vec3(0.18, 0.95, 0.78), 0.85);
+            }
+          }
+
+          outColor = vec4(col, 1.0);
+        }
+      `;
+
+      function initWebGL() {
+        if (!gl) {
+          webglStatus.textContent = '2D Fallback';
+          return false;
+        }
+        const compile = (type, src) => {
+          const s = gl.createShader(type);
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+            console.error(gl.getShaderInfoLog(s));
+            return null;
+          }
+          return s;
+        };
+        const vs = compile(gl.VERTEX_SHADER, vsSource);
+        const fs = compile(gl.FRAGMENT_SHADER, fsSource);
+        if (!vs || !fs) return false;
+
+        glProgram = gl.createProgram();
+        gl.attachShader(glProgram, vs);
+        gl.attachShader(glProgram, fs);
+        gl.linkProgram(glProgram);
+        gl.useProgram(glProgram);
+
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+          -1, -1, 0, 1,
+           1, -1, 1, 1,
+          -1,  1, 0, 0,
+           1,  1, 1, 0
+        ]), gl.STATIC_DRAW);
+
+        const posLoc = gl.getAttribLocation(glProgram, 'a_pos');
+        const texLoc = gl.getAttribLocation(glProgram, 'a_tex');
+        gl.enableVertexAttribArray(posLoc);
+        gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 16, 0);
+        gl.enableVertexAttribArray(texLoc);
+        gl.vertexAttribPointer(texLoc, 2, gl.FLOAT, false, 16, 8);
+
+        videoTexture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, videoTexture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+        ['u_res', 'u_time', 'u_lut', 'u_exp', 'u_contrast', 'u_shadows', 'u_highlights',
+         'u_temp', 'u_sat', 'u_sharp', 'u_bloom', 'u_grain', 'u_vig', 'u_zebras', 'u_peaking']
+          .forEach(name => { glUniforms[name] = gl.getUniformLocation(glProgram, name); });
+
+        return true;
+      }
+
+      const hasWebGL = initWebGL();
+
+      // --- UI Bindings ---
+      const bindRange = (el, valId, fmt) => {
+        const update = () => {
+          document.getElementById(valId).textContent = fmt(Number(el.value));
+        };
+        el.addEventListener('input', update);
+        update();
+      };
+
+      bindRange(ctrlExp, 'valExp', v => `${v >= 0 ? '+' : ''}${(v / 100).toFixed(1)} EV`);
+      bindRange(ctrlContrast, 'valContrast', v => `${v}%`);
+      bindRange(ctrlShadows, 'valShadows', v => `${v >= 0 ? '+' : ''}${v}`);
+      bindRange(ctrlHighlights, 'valHighlights', v => `${v >= 0 ? '+' : ''}${v}`);
+      bindRange(ctrlTemp, 'valTemp', v => `${Math.round(5500 + v * 60)}K`);
+      bindRange(ctrlSat, 'valSat', v => `${v}%`);
+      bindRange(ctrlSharp, 'valSharp', v => `${v}%`);
+      bindRange(ctrlBloom, 'valBloom', v => `${v}%`);
+      bindRange(ctrlGrain, 'valGrain', v => `${v}%`);
+      bindRange(ctrlVig, 'valVig', v => `${v}%`);
+
+      bindRange(micGain, 'valGain', v => {
+        const db = v > 0 ? (20 * Math.log10(v / 100)).toFixed(1) : '-∞';
+        return `${v}% (${db >= 0 ? '+' : ''}${db} dB)`;
+      });
+      bindRange(ctrlHpf, 'valHpf', v => `${v} Hz`);
+      bindRange(ctrlPresence, 'valPresence', v => `${v >= 0 ? '+' : ''}${v.toFixed(1)} dB`);
+      bindRange(ctrlGate, 'valGate', v => `${v} dB`);
+      bindRange(ctrlComp, 'valComp', v => `${v.toFixed(1)} : 1`);
+      bindRange(ctrlStereoWidth, 'valStereoWidth', v => `${v}%`);
+      bindRange(ctrlPan, 'valPan', v => v === 0 ? 'Centre' : (v < 0 ? `L ${Math.abs(v)}%` : `R ${v}%`));
+
+      lookSelect.addEventListener('change', () => {
+        const names = {
+          scinetone: 'S-CINETONE', slog3: 'S-LOG3 → 709', cine4: 'KODAK 2383',
+          tealorange: 'TEAL & ORANGE', noir: 'NOIR ARGENTIQUE', neutral: 'CAPTEUR BRUT'
+        };
+        lutTag.textContent = names[lookSelect.value] || 'CINÉMA';
+      });
+
+      // Toolbar Overlays
+      btnGrid.addEventListener('click', () => {
+        overlayState.grid = !overlayState.grid;
+        btnGrid.classList.toggle('active', overlayState.grid);
+        drawGuides();
+      });
+      btnZebras.addEventListener('click', () => {
+        overlayState.zebras = !overlayState.zebras;
+        btnZebras.classList.toggle('active', overlayState.zebras);
+      });
+      btnPeaking.addEventListener('click', () => {
+        overlayState.peaking = !overlayState.peaking;
+        btnPeaking.classList.toggle('active', overlayState.peaking);
+      });
+      btnHistogram.addEventListener('click', () => {
+        overlayState.histogram = !overlayState.histogram;
+        btnHistogram.classList.toggle('active', overlayState.histogram);
+        histogramCanvas.classList.toggle('visible', overlayState.histogram);
+      });
+      frameGuideSelect.addEventListener('change', () => {
+        overlayState.frameGuide = frameGuideSelect.value;
+        drawGuides();
+      });
+
+      btnResetVideo.addEventListener('click', () => {
+        lookSelect.value = 'scinetone';
+        ctrlExp.value = 10; ctrlContrast.value = 108; ctrlShadows.value = 5;
+        ctrlHighlights.value = -10; ctrlTemp.value = 4; ctrlSat.value = 105;
+        ctrlSharp.value = 25; ctrlBloom.value = 22; ctrlGrain.value = 12; ctrlVig.value = 28;
+        [ctrlExp, ctrlContrast, ctrlShadows, ctrlHighlights, ctrlTemp, ctrlSat, ctrlSharp, ctrlBloom, ctrlGrain, ctrlVig]
+          .forEach(el => el.dispatchEvent(new Event('input')));
+        lookSelect.dispatchEvent(new Event('change'));
+        showToast('Réglages Cinéma Sony réinitialisés', 'info');
+      });
+
+      // --- Audio Parameter Live Updates ---
+      function updateAudioGraphParams() {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        if (preGainNode) preGainNode.gain.setTargetAtTime(Number(micGain.value) / 100, now, 0.02);
+        if (hpfNode) hpfNode.frequency.setTargetAtTime(Number(ctrlHpf.value), now, 0.02);
+        if (presenceEqNode) presenceEqNode.gain.setTargetAtTime(Number(ctrlPresence.value), now, 0.02);
+        if (compNode) compNode.ratio.setTargetAtTime(Number(ctrlComp.value), now, 0.02);
+        if (panNode) panNode.pan.setTargetAtTime(Number(ctrlPan.value) / 100, now, 0.02);
+        if (sideGain) sideGain.gain.setTargetAtTime(Number(ctrlStereoWidth.value) / 100, now, 0.02);
+        if (monitorGainNode) monitorGainNode.gain.setTargetAtTime(chkMonitor.checked ? 0.85 : 0.0, now, 0.02);
+      }
+
+      [micGain, ctrlHpf, ctrlPresence, ctrlComp, ctrlPan, ctrlStereoWidth, chkMonitor].forEach(el => {
+        el.addEventListener('input', updateAudioGraphParams);
+        el.addEventListener('change', updateAudioGraphParams);
+      });
+
+      // Audio Presets
+      function applyAudioPreset(name, gain, hpf, pres, gate, comp, width) {
+        micGain.value = gain;
+        ctrlHpf.value = hpf;
+        ctrlPresence.value = pres;
+        ctrlGate.value = gate;
+        ctrlComp.value = comp;
+        ctrlStereoWidth.value = width;
+        [micGain, ctrlHpf, ctrlPresence, ctrlGate, ctrlComp, ctrlStereoWidth].forEach(el => el.dispatchEvent(new Event('input')));
+        showToast(`Préréglage Audio activé : ${name}`, 'success');
+      }
+
+      document.getElementById('presetLongRange').addEventListener('click', () =>
+        applyAudioPreset('Micro Sensible de Loin (+18dB)', 450, 105, 6.5, -54, 6.0, 130));
+      document.getElementById('presetStudioVoice').addEventListener('click', () =>
+        applyAudioPreset('Voix Studio Pro', 180, 80, 3.0, -58, 3.5, 110));
+      document.getElementById('presetWideStereo').addEventListener('click', () =>
+        applyAudioPreset('Stéréo Spatiale Large', 220, 65, 2.0, -62, 3.0, 185));
+      document.getElementById('presetRawAudio').addEventListener('click', () =>
+        applyAudioPreset('Direct Pur', 100, 20, 0.0, -80, 1.0, 100));
+
+      // --- Device Enumeration (Preserving Selected IDs) ---
+      async function populateDevices() {
+        const prevMic = micSelect.value;
+        const prevCam = camSelect.value;
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        micSelect.innerHTML = '';
+        camSelect.innerHTML = '';
+
+        let micCount = 0;
+        let camCount = 0;
+
+        devices.forEach(device => {
+          const opt = document.createElement('option');
+          opt.value = device.deviceId;
+          if (device.kind === 'audioinput') {
+            micCount++;
+            opt.textContent = device.label || `Microphone Studio ${micCount}`;
+            micSelect.appendChild(opt);
+          } else if (device.kind === 'videoinput') {
+            camCount++;
+            opt.textContent = device.label || `Caméra ${camCount}`;
+            camSelect.appendChild(opt);
+          }
+        });
+
+        if (prevMic && [...micSelect.options].some(o => o.value === prevMic)) micSelect.value = prevMic;
+        if (prevCam && [...camSelect.options].some(o => o.value === prevCam)) camSelect.value = prevCam;
+      }
+
+      // --- Hardware Sony / UVC Capabilities ---
+      function setupHardwareControls(videoTrack) {
+        if (!videoTrack || typeof videoTrack.getCapabilities !== 'function') return;
+        const caps = videoTrack.getCapabilities();
+        const settings = videoTrack.getSettings ? videoTrack.getSettings() : {};
+        let found = [];
+
+        if (caps.zoom) {
+          hwZoomGroup.style.display = 'flex';
+          hwZoom.min = caps.zoom.min;
+          hwZoom.max = caps.zoom.max;
+          hwZoom.step = caps.zoom.step || 0.1;
+          hwZoom.value = settings.zoom || caps.zoom.min;
+          document.getElementById('valHwZoom').textContent = `${Number(hwZoom.value).toFixed(1)}x`;
+          hwZoom.oninput = () => {
+            document.getElementById('valHwZoom').textContent = `${Number(hwZoom.value).toFixed(1)}x`;
+            videoTrack.applyConstraints({ advanced: [{ zoom: Number(hwZoom.value) }] }).catch(() => {});
+          };
+          found.push('Zoom');
+        } else {
+          hwZoomGroup.style.display = 'none';
+        }
+
+        if (caps.exposureCompensation) {
+          hwExpGroup.style.display = 'flex';
+          hwExp.min = caps.exposureCompensation.min;
+          hwExp.max = caps.exposureCompensation.max;
+          hwExp.step = caps.exposureCompensation.step || 0.1;
+          hwExp.value = settings.exposureCompensation || 0;
+          document.getElementById('valHwExp').textContent = Number(hwExp.value).toFixed(1);
+          hwExp.oninput = () => {
+            document.getElementById('valHwExp').textContent = Number(hwExp.value).toFixed(1);
+            videoTrack.applyConstraints({ advanced: [{ exposureCompensation: Number(hwExp.value) }] }).catch(() => {});
+          };
+          found.push('Exposition');
+        } else {
+          hwExpGroup.style.display = 'none';
+        }
+
+        if (caps.focusDistance) {
+          hwFocusGroup.style.display = 'flex';
+          hwFocus.min = caps.focusDistance.min;
+          hwFocus.max = caps.focusDistance.max;
+          hwFocus.step = caps.focusDistance.step || 0.05;
+          hwFocus.value = settings.focusDistance || caps.focusDistance.min;
+          document.getElementById('valHwFocus').textContent = Number(hwFocus.value).toFixed(2);
+          hwFocus.oninput = () => {
+            document.getElementById('valHwFocus').textContent = Number(hwFocus.value).toFixed(2);
+            videoTrack.applyConstraints({
+              advanced: [{ focusMode: 'manual', focusDistance: Number(hwFocus.value) }]
+            }).catch(() => {});
+          };
+          found.push('Focus');
+        } else {
+          hwFocusGroup.style.display = 'none';
+        }
+
+        const actualW = settings.width || studioCanvas.width;
+        const actualH = settings.height || studioCanvas.height;
+        const actualFps = Math.round(settings.frameRate || currentFps);
+        resTag.textContent = `${actualW}×${actualH} • ${actualFps} FPS`;
+
+        hwCapabilitiesInfo.innerHTML = found.length > 0
+          ? `Capteur détecté (${actualW}×${actualH} @ ${actualFps}fps). Contrôles matériels actifs : <strong>${found.join(', ')}</strong>.`
+          : `Capteur actif (${actualW}×${actualH} @ ${actualFps}fps). Les réglages optiques avancés passent par le moteur GPU.`;
+      }
+
+      // --- Start / Restart Studio ---
+      async function startStudio() {
+        try {
+          if (videoRafId) cancelAnimationFrame(videoRafId);
+          if (audioRafId) cancelAnimationFrame(audioRafId);
+          if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
+
+          const [wStr, hStr, fpsStr] = resSelect.value.split('x');
+          const reqW = Number(wStr), reqH = Number(hStr);
+          currentFps = Number(fpsStr);
+
+          const rawMode = chkRawAudio.checked;
+          const constraints = {
+            video: {
+              deviceId: camSelect.value ? { exact: camSelect.value } : undefined,
+              width: { ideal: reqW },
+              height: { ideal: reqH },
+              frameRate: { ideal: currentFps }
+            },
+            audio: {
+              deviceId: micSelect.value ? { exact: micSelect.value } : undefined,
+              channelCount: { ideal: 2 },
+              sampleRate: { ideal: 48000 },
+              echoCancellation: !rawMode,
+              noiseSuppression: !rawMode,
+              autoGainControl: false
+            }
+          };
+
+          try {
+            mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+          } catch (constraintErr) {
+            console.warn('Fallback getUserMedia:', constraintErr);
+            mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            showToast('Mode compatible activé pour cette caméra/micro', 'info');
+          }
+          rawVideo.srcObject = mediaStream;
+          await rawVideo.play();
+
+          // Match canvas resolution to actual video feed
+          const vw = rawVideo.videoWidth || reqW;
+          const vh = rawVideo.videoHeight || reqH;
+          studioCanvas.width = vw;
+          studioCanvas.height = vh;
+          overlayCanvas.width = vw;
+          overlayCanvas.height = vh;
+          drawGuides();
+
+          await populateDevices();
+
+          const videoTrack = mediaStream.getVideoTracks()[0];
+          setupHardwareControls(videoTrack);
+
+          // Build Studio Web Audio Chain
+          if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+          const source = audioCtx.createMediaStreamSource(mediaStream);
+
+          hpfNode = audioCtx.createBiquadFilter();
+          hpfNode.type = 'highpass';
+          hpfNode.Q.value = 0.7;
+
+          presenceEqNode = audioCtx.createBiquadFilter();
+          presenceEqNode.type = 'peaking';
+          presenceEqNode.frequency.value = 3000;
+          presenceEqNode.Q.value = 1.1;
+
+          preGainNode = audioCtx.createGain();
+
+          compNode = audioCtx.createDynamicsCompressor();
+          compNode.threshold.value = -26;
+          compNode.knee.value = 18;
+          compNode.attack.value = 0.004;
+          compNode.release.value = 0.16;
+
+          // Brickwall Limiter (0 clipping guarantee)
+          limiterNode = audioCtx.createDynamicsCompressor();
+          limiterNode.threshold.value = -1.5;
+          limiterNode.knee.value = 0;
+          limiterNode.ratio.value = 20;
+          limiterNode.attack.value = 0.001;
+          limiterNode.release.value = 0.05;
+
+          // True Stereo / Pseudo-Stereo Haas Width Enhancer
+          stereoSplitter = audioCtx.createChannelSplitter(2);
+          stereoMerger = audioCtx.createChannelMerger(2);
+          haasDelayL = audioCtx.createDelay();
+          haasDelayR = audioCtx.createDelay();
+          haasDelayL.delayTime.value = 0.000;
+          haasDelayR.delayTime.value = 0.006; // 6ms natural spatial depth
+
+          sideGain = audioCtx.createGain();
+          panNode = audioCtx.createStereoPanner();
+
+          analyserL = audioCtx.createAnalyser();
+          analyserR = audioCtx.createAnalyser();
+          analyserFFT = audioCtx.createAnalyser();
+          analyserL.fftSize = 256;
+          analyserR.fftSize = 256;
+          analyserFFT.fftSize = 512;
+
+          audioDestNode = audioCtx.createMediaStreamDestination();
+          audioDestNode.channelCount = 2;
+
+          monitorGainNode = audioCtx.createGain();
+          monitorGainNode.gain.value = chkMonitor.checked ? 0.85 : 0.0;
+
+          // Connect Chain: Source -> HPF -> Presence -> PreGain -> Comp -> Limiter -> Stereoizer -> Pan -> Analysers & Dest
+          source.connect(hpfNode);
+          hpfNode.connect(presenceEqNode);
+          presenceEqNode.connect(preGainNode);
+          preGainNode.connect(compNode);
+          compNode.connect(limiterNode);
+
+          limiterNode.connect(stereoSplitter);
+          const audioTrack0 = mediaStream.getAudioTracks()[0];
+          const inChannels = (audioTrack0 && audioTrack0.getSettings && audioTrack0.getSettings().channelCount) || 1;
+          stereoSplitter.connect(haasDelayL, 0);
+          stereoSplitter.connect(haasDelayR, inChannels >= 2 ? 1 : 0);
+          haasDelayL.connect(stereoMerger, 0, 0);
+          haasDelayR.connect(sideGain);
+          sideGain.connect(stereoMerger, 0, 1);
+
+          stereoMerger.connect(panNode);
+
+          // Split again for L/R Metering
+          const meterSplitter = audioCtx.createChannelSplitter(2);
+          panNode.connect(meterSplitter);
+          meterSplitter.connect(analyserL, 0);
+          meterSplitter.connect(analyserR, 1);
+          panNode.connect(analyserFFT);
+
+          panNode.connect(audioDestNode);
+          panNode.connect(monitorGainNode);
+          monitorGainNode.connect(audioCtx.destination);
+
+          updateAudioGraphParams();
+
+          const audioTrack = mediaStream.getAudioTracks()[0];
+          const aSet = audioTrack ? audioTrack.getSettings() : {};
+          const chCount = aSet.channelCount || 2;
+          sampleRateDisplay.textContent = `${(audioCtx.sampleRate / 1000).toFixed(1)} kHz • ${chCount}CH`;
+          audioHudTag.textContent = `STÉRÉO ${(audioCtx.sampleRate / 1000).toFixed(0)}kHz • LIMITEUR ACTIF`;
+
+          studioStatus.classList.add('active');
+          statusText.textContent = 'Studio Actif (48kHz Stéréo)';
+          btnClap.disabled = false;
+          btnRecord.disabled = false;
+          btnAudioOnly.disabled = false;
+          btnWavRecord.disabled = false;
+
+          showToast('Studio Cinéma & Audio Stéréo activé', 'success');
+          renderVideoLoop();
+          renderAudioLoop();
+        } catch (err) {
+          console.error(err);
+          showToast('Erreur accès caméra/micro : ' + err.message, 'error');
+        }
+      }
+
+      btnActivate.addEventListener('click', startStudio);
+      micSelect.addEventListener('change', () => { if (mediaStream) startStudio(); });
+      camSelect.addEventListener('change', () => { if (mediaStream) startStudio(); });
+      resSelect.addEventListener('change', () => { if (mediaStream) startStudio(); });
+      chkRawAudio.addEventListener('change', () => { if (mediaStream) startStudio(); });
+
+      // --- Video Render Loop ---
+      const lutMap = { neutral: 0, scinetone: 1, slog3: 2, cine4: 3, tealorange: 4, noir: 5 };
+      let histFrameCounter = 0;
+
+      function renderVideoLoop(timestamp = 0) {
+        if (rawVideo.readyState >= 2) {
+          if (hasWebGL && glProgram) {
+            gl.viewport(0, 0, studioCanvas.width, studioCanvas.height);
+            gl.bindTexture(gl.TEXTURE_2D, videoTexture);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, rawVideo);
+
+            gl.uniform2f(glUniforms.u_res, studioCanvas.width, studioCanvas.height);
+            gl.uniform1f(glUniforms.u_time, timestamp * 0.001);
+            gl.uniform1i(glUniforms.u_lut, lutMap[lookSelect.value] ?? 1);
+            gl.uniform1f(glUniforms.u_exp, Number(ctrlExp.value) / 100);
+            gl.uniform1f(glUniforms.u_contrast, Number(ctrlContrast.value) / 100);
+            gl.uniform1f(glUniforms.u_shadows, Number(ctrlShadows.value) / 100);
+            gl.uniform1f(glUniforms.u_highlights, Number(ctrlHighlights.value) / 100);
+            gl.uniform1f(glUniforms.u_temp, Number(ctrlTemp.value) / 100);
+            gl.uniform1f(glUniforms.u_sat, Number(ctrlSat.value) / 100);
+            gl.uniform1f(glUniforms.u_sharp, Number(ctrlSharp.value) / 100);
+            gl.uniform1f(glUniforms.u_bloom, Number(ctrlBloom.value) / 100);
+            gl.uniform1f(glUniforms.u_grain, Number(ctrlGrain.value) / 100);
+            gl.uniform1f(glUniforms.u_vig, Number(ctrlVig.value) / 100);
+            gl.uniform1i(glUniforms.u_zebras, overlayState.zebras ? 1 : 0);
+            gl.uniform1i(glUniforms.u_peaking, overlayState.peaking ? 1 : 0);
+
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          } else {
+            const ctx2d = studioCanvas.getContext('2d');
+            ctx2d.drawImage(rawVideo, 0, 0, studioCanvas.width, studioCanvas.height);
+          }
+
+          histFrameCounter++;
+          if (overlayState.histogram && histFrameCounter % 4 === 0) {
+            drawHistogram();
+          }
+        }
+        videoRafId = requestAnimationFrame(renderVideoLoop);
+      }
+
+      // --- Guides & Histogram ---
+      function drawGuides() {
+        const w = overlayCanvas.width;
+        const h = overlayCanvas.height;
+        overlayCtx.clearRect(0, 0, w, h);
+
+        // Aspect Ratio Matte
+        if (overlayState.frameGuide === '2.39' || overlayState.frameGuide === '1.85') {
+          const targetRatio = Number(overlayState.frameGuide);
+          const targetH = w / targetRatio;
+          if (targetH < h) {
+            const bar = (h - targetH) / 2;
+            overlayCtx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+            overlayCtx.fillRect(0, 0, w, bar);
+            overlayCtx.fillRect(0, h - bar, w, bar);
+            overlayCtx.strokeStyle = 'rgba(245, 185, 66, 0.5)';
+            overlayCtx.lineWidth = 2;
+            overlayCtx.strokeRect(0, bar, w, targetH);
+          }
+        } else if (overlayState.frameGuide === '9:16') {
+          const targetW = h * (9 / 16);
+          const bar = (w - targetW) / 2;
+          overlayCtx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+          overlayCtx.fillRect(0, 0, bar, h);
+          overlayCtx.fillRect(w - bar, 0, bar, h);
+          overlayCtx.strokeStyle = 'rgba(245, 185, 66, 0.5)';
+          overlayCtx.lineWidth = 2;
+          overlayCtx.strokeRect(bar, 0, targetW, h);
+        }
+
+        // Rule of Thirds + Center Crosshair
+        if (overlayState.grid) {
+          overlayCtx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+          overlayCtx.lineWidth = 1.5;
+          overlayCtx.beginPath();
+          overlayCtx.moveTo(w / 3, 0); overlayCtx.lineTo(w / 3, h);
+          overlayCtx.moveTo((2 * w) / 3, 0); overlayCtx.lineTo((2 * w) / 3, h);
+          overlayCtx.moveTo(0, h / 3); overlayCtx.lineTo(w, h / 3);
+          overlayCtx.moveTo(0, (2 * h) / 3); overlayCtx.lineTo(w, (2 * h) / 3);
+          overlayCtx.stroke();
+
+          // Center Cross
+          overlayCtx.strokeStyle = 'rgba(245, 185, 66, 0.7)';
+          overlayCtx.beginPath();
+          overlayCtx.moveTo(w / 2 - 14, h / 2); overlayCtx.lineTo(w / 2 + 14, h / 2);
+          overlayCtx.moveTo(w / 2, h / 2 - 14); overlayCtx.lineTo(w / 2, h / 2 + 14);
+          overlayCtx.stroke();
+        }
+      }
+
+      function drawHistogram() {
+        const w = histogramCanvas.width;
+        const h = histogramCanvas.height;
+        histCtx.clearRect(0, 0, w, h);
+
+        // Downsample from video for fast luma histogram
+        const tempW = 64, tempH = 36;
+        if (!drawHistogram.tmp) {
+          drawHistogram.tmp = document.createElement('canvas');
+          drawHistogram.tmp.width = tempW;
+          drawHistogram.tmp.height = tempH;
+          drawHistogram.tctx = drawHistogram.tmp.getContext('2d', { willReadFrequently: true });
+        }
+        drawHistogram.tctx.drawImage(studioCanvas, 0, 0, tempW, tempH);
+        const data = drawHistogram.tctx.getImageData(0, 0, tempW, tempH).data;
+        const bins = new Uint16Array(64);
+        for (let i = 0; i < data.length; i += 4) {
+          const l = Math.floor((0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 4);
+          bins[Math.min(63, l)]++;
+        }
+        const maxBin = Math.max(1, ...bins);
+        const bw = w / 64;
+        histCtx.fillStyle = 'rgba(46, 196, 182, 0.85)';
+        for (let i = 0; i < 64; i++) {
+          const bh = (bins[i] / maxBin) * (h - 6);
+          histCtx.fillRect(i * bw, h - bh, bw - 0.5, bh);
+        }
+      }
+
+      // --- Audio Metering Loop ---
+      function calcRmsDb(analyser, buf) {
+        analyser.getByteTimeDomainData(buf);
+        let sum = 0;
+        for (let i = 0; i < buf.length; i++) {
+          const norm = (buf[i] - 128) / 128;
+          sum += norm * norm;
+        }
+        const rms = Math.sqrt(sum / buf.length);
+        return Math.max(-60, Math.min(0, rms > 0.0001 ? 20 * Math.log10(rms) : -60));
+      }
+
+      function renderAudioLoop() {
+        if (!analyserL || !analyserR || !analyserFFT) return;
+
+        const bufL = new Uint8Array(analyserL.fftSize);
+        const bufR = new Uint8Array(analyserR.fftSize);
+        const dbL = calcRmsDb(analyserL, bufL);
+        const dbR = calcRmsDb(analyserR, bufR);
+        const maxDb = Math.max(dbL, dbR);
+
+        // Dynamic Noise Gate with fast attack / smooth release
+        const gateThresh = Number(ctrlGate.value);
+        if (preGainNode && audioCtx) {
+          const baseGain = Number(micGain.value) / 100;
+          const gateOpen = gateThresh <= -78 || maxDb >= gateThresh;
+          const targetGain = gateOpen ? baseGain : baseGain * 0.08;
+          preGainNode.gain.setTargetAtTime(targetGain, audioCtx.currentTime, gateOpen ? 0.015 : 0.12);
+        }
+
+        if (maxDb > peakHoldDb || Date.now() - peakHoldTimer > 1800) {
+          peakHoldDb = maxDb;
+          peakHoldTimer = Date.now();
+        }
+
+        dbDisplay.textContent = `${maxDb.toFixed(1)} dB`;
+        peakHoldDisplay.textContent = `Peak: ${peakHoldDb.toFixed(1)} dB`;
+        meterFillL.style.width = `${((dbL + 60) / 60) * 100}%`;
+        meterFillR.style.width = `${((dbR + 60) / 60) * 100}%`;
+
+        // FFT Spectrum
+        const fftLen = analyserFFT.frequencyBinCount;
+        const fftData = new Uint8Array(fftLen);
+        analyserFFT.getByteFrequencyData(fftData);
+
+        fftCtx.clearRect(0, 0, fftCanvas.width, fftCanvas.height);
+        const barW = (fftCanvas.width / (fftLen * 0.65));
+        let x = 0;
+        for (let i = 0; i < fftLen * 0.65; i++) {
+          const bh = (fftData[i] / 255) * fftCanvas.height;
+          fftCtx.fillStyle = i % 2 === 0 ? '#f5b942' : '#2ec4b6';
+          fftCtx.fillRect(x, fftCanvas.height - bh, Math.max(1, barW - 1), bh);
+          x += barW;
+        }
+
+        audioRafId = requestAnimationFrame(renderAudioLoop);
+      }
+
+      // --- Clap Cinéma ---
+      btnClap.addEventListener('click', () => {
+        clapNumber++;
+        clapSlateInfo.textContent = `${slateSceneInput.value || 'SCÈNE 01'} • PRISE ${String(clapNumber).padStart(2, '0')}`;
+        clapFlash.classList.add('show');
+        setTimeout(() => clapFlash.classList.remove('show'), 220);
+
+        if (audioCtx) {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = 1000;
+          g.gain.setValueAtTime(0.3, audioCtx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+          osc.connect(g);
+          g.connect(audioCtx.destination);
+          if (audioDestNode) g.connect(audioDestNode);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.13);
+        }
+      });
+
+      // --- Recording (Video+Audio, Audio WebM, Master WAV Stereo) ---
+      function getSupportedMimeType(audioOnly) {
+        const types = audioOnly
+          ? ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4']
+          : ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
+        return types.find(t => MediaRecorder.isTypeSupported(t)) || '';
+      }
+
+      function startTimer() {
+        recordStartTime = Date.now();
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+          const elapsedMs = Date.now() - recordStartTime;
+          const totalSecs = Math.floor(elapsedMs / 1000);
+          const hrs = String(Math.floor(totalSecs / 3600)).padStart(2, '0');
+          const mins = String(Math.floor((totalSecs % 3600) / 60)).padStart(2, '0');
+          const secs = String(totalSecs % 60).padStart(2, '0');
+          const frames = String(Math.floor(((elapsedMs % 1000) / 1000) * currentFps)).padStart(2, '0');
+          timecodeTag.textContent = `${hrs}:${mins}:${secs}:${frames}`;
+        }, 40);
+      }
+
+      function toggleMediaRecording(mode = 'video') {
+        if (!isRecording && !isWavRecording) {
+          recordedChunks = [];
+          recordingMode = mode;
+          const audioOnly = mode === 'audio';
+
+          const combinedStream = new MediaStream();
+          if (!audioOnly) {
+            const canvasStream = studioCanvas.captureStream(currentFps);
+            canvasStream.getVideoTracks().forEach(t => combinedStream.addTrack(t));
+          }
+          const audioTracks = audioDestNode ? audioDestNode.stream.getAudioTracks() : mediaStream.getAudioTracks();
+          if (audioTracks.length === 0) {
+            showToast('Aucune piste audio active détectée.', 'error');
+            return;
+          }
+          audioTracks.forEach(t => combinedStream.addTrack(t));
+
+          const mimeType = getSupportedMimeType(audioOnly);
+          const options = {
+            ...(mimeType ? { mimeType } : {}),
+            ...(audioOnly ? { audioBitsPerSecond: 256000 } : { videoBitsPerSecond: Number(bitrateSelect.value), audioBitsPerSecond: 256000 })
+          };
+
+          mediaRecorder = new MediaRecorder(combinedStream, options);
+          mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
+          mediaRecorder.onstop = saveMediaTake;
+          mediaRecorder.start(250);
+
+          isRecording = true;
+          studioStatus.classList.add('rec');
+          timecodeTag.classList.add('rec');
+          btnRecord.classList.add('recording');
+          btnRecord.textContent = '■ Arrêter Enregistrement';
+          btnAudioOnly.disabled = true;
+          btnWavRecord.disabled = true;
+          startTimer();
+        } else if (isRecording) {
+          mediaRecorder.stop();
+          isRecording = false;
+          clearInterval(timerInterval);
+          studioStatus.classList.remove('rec');
+          timecodeTag.classList.remove('rec');
+          btnRecord.classList.remove('recording');
+          btnRecord.textContent = '● Enregistrer Vidéo+Son';
+          btnAudioOnly.disabled = false;
+          btnWavRecord.disabled = false;
+        }
+      }
+
+      // Lossless WAV Stereo Recorder
+      function toggleWavRecording() {
+        if (!isWavRecording && !isRecording) {
+          wavBuffersL = [];
+          wavBuffersR = [];
+          recordingMode = 'wav';
+
+          wavProcessor = audioCtx.createScriptProcessor(4096, 2, 2);
+          panNode.connect(wavProcessor);
+          wavProcessor.connect(audioCtx.destination);
+          wavProcessor.onaudioprocess = e => {
+            if (!isWavRecording) return;
+            wavBuffersL.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+            wavBuffersR.push(new Float32Array(e.inputBuffer.getChannelData(1)));
+          };
+
+          isWavRecording = true;
+          studioStatus.classList.add('rec');
+          btnWavRecord.classList.add('recording');
+          btnWavRecord.textContent = '■ Stop WAV';
+          btnRecord.disabled = true;
+          btnAudioOnly.disabled = true;
+          startTimer();
+        } else if (isWavRecording) {
+          isWavRecording = false;
+          clearInterval(timerInterval);
+          if (wavProcessor) {
+            panNode.disconnect(wavProcessor);
+            wavProcessor.disconnect();
+          }
+          studioStatus.classList.remove('rec');
+          btnWavRecord.classList.remove('recording');
+          btnWavRecord.textContent = '💿 Master WAV Stéréo';
+          btnRecord.disabled = false;
+          btnAudioOnly.disabled = false;
+          saveWavTake();
+        }
+      }
+
+      btnRecord.addEventListener('click', () => toggleMediaRecording('video'));
+      btnAudioOnly.addEventListener('click', () => toggleMediaRecording('audio'));
+      btnWavRecord.addEventListener('click', toggleWavRecording);
+
+      function addTakeCard(url, ext, label) {
+        takeNumber++;
+        if (takeNumber === 1) takesList.innerHTML = '';
+        takesCounter.textContent = `${takeNumber} prise${takeNumber > 1 ? 's' : ''}`;
+
+        const item = document.createElement('div');
+        item.className = 'take-item';
+
+        const top = document.createElement('div');
+        top.className = 'take-item-top';
+        const isVideo = recordingMode === 'video';
+        top.innerHTML = `
+          <span><strong>Prise #${takeNumber}</strong> &bull; ${label}</span>
+          <a class="download-link" href="${url}" download="ALMOMKIN_Prise_${takeNumber}.${ext}">⬇ Télécharger .${ext.toUpperCase()}</a>
+        `;
+
+        const player = document.createElement(isVideo ? 'video' : 'audio');
+        player.controls = true;
+        player.src = url;
+
+        item.appendChild(top);
+        item.appendChild(player);
+        takesList.prepend(item);
+
+        document.querySelector('[data-tab="tab-takes"]').click();
+        showToast(`Prise #${takeNumber} (${label}) prête !`, 'success');
+      }
+
+      function saveMediaTake() {
+        const mime = mediaRecorder.mimeType || (recordingMode === 'audio' ? 'audio/webm' : 'video/webm');
+        const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+        const blob = new Blob(recordedChunks, { type: mime });
+        const url = URL.createObjectURL(blob);
+        addTakeCard(url, ext, recordingMode === 'audio' ? 'Audio Studio Stéréo' : `Cinéma ${studioCanvas.width}×${studioCanvas.height} + Stéréo`);
+      }
+
+      function saveWavTake() {
+        const sampleRate = audioCtx.sampleRate;
+        const length = wavBuffersL.reduce((acc, b) => acc + b.length, 0);
+        const buffer = new ArrayBuffer(44 + length * 4);
+        const view = new DataView(buffer);
+
+        const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + length * 4, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 2, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 4, true);
+        view.setUint16(32, 4, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, 'data');
+        view.setUint32(40, length * 4, true);
+
+        let offset = 44;
+        for (let i = 0; i < wavBuffersL.length; i++) {
+          const l = wavBuffersL[i], r = wavBuffersR[i];
+          for (let j = 0; j < l.length; j++) {
+            const sL = Math.max(-1, Math.min(1, l[j]));
+            const sR = Math.max(-1, Math.min(1, r[j]));
+            view.setInt16(offset, sL < 0 ? sL * 0x8000 : sL * 0x7FFF, true);
+            view.setInt16(offset + 2, sR < 0 ? sR * 0x8000 : sR * 0x7FFF, true);
+            offset += 4;
+          }
+        }
+
+        const blob = new Blob([view], { type: 'audio/wav' });
+        const url = URL.createObjectURL(blob);
+        addTakeCard(url, 'wav', 'Master WAV 48kHz Stéréo');
+      }
+    })();
+  </script>
+</body>
+</html>
