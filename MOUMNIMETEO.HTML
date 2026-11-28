@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Météo Expert IA — Ciel, Accessibilité & Multilingue</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <!-- Polices Google Fonts (Inter + Cairo pour l'arabe) -->
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --base-font-size: 16px;
+      --sky-top: #1e6fb8;
+      --sky-mid: #56a8e8;
+      --sky-bottom: #cbe7fb;
+      --glass-bg: rgba(255, 255, 255, 0.86);
+      --glass-border: rgba(255, 255, 255, 0.95);
+      --text-main: #0f172a;
+      --text-muted: #334155;
+      --accent-blue: #0284c7;
+      --accent-dark: #0369a1;
+      --ticker-bg: rgba(12, 74, 110, 0.94);
+      --ticker-text: #fef08a;
+    }
+
+    /* Mode Contraste Élevé pour malvoyants */
+    body.high-contrast {
+      --sky-top: #072f54;
+      --sky-mid: #0c4a6e;
+      --sky-bottom: #e0f2fe;
+      --glass-bg: #ffffff;
+      --glass-border: #0f172a;
+      --text-main: #000000;
+      --text-muted: #1e293b;
+      --accent-blue: #004494;
+      --accent-dark: #002b5c;
+      --ticker-bg: #000000;
+      --ticker-text: #fde047;
+    }
+
+    html {
+      font-size: var(--base-font-size);
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Inter', 'Cairo', system-ui, -apple-system, sans-serif;
+      color: var(--text-main);
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 48%, var(--sky-bottom) 100%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+      transition: background 0.4s ease, color 0.3s ease;
+    }
+
+    /* Arrière-plan de nuages animés */
+    .sky-clouds-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .sun-glow {
+      position: absolute;
+      top: -60px;
+      right: 8%;
+      width: 260px;
+      height: 260px;
+      background: radial-gradient(circle, rgba(255, 250, 210, 0.75) 0%, rgba(255, 255, 255, 0) 70%);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .cloud {
+      position: absolute;
+      opacity: 0.78;
+      filter: drop-shadow(0 12px 18px rgba(14, 116, 144, 0.14));
+      animation: driftClouds linear infinite;
+      will-change: transform;
+    }
+
+    body.high-contrast .cloud {
+      opacity: 0.25;
+    }
+
+    .cloud-1 { top: 6%; width: 280px; animation-duration: 68s; animation-delay: -10s; }
+    .cloud-2 { top: 20%; width: 380px; animation-duration: 92s; animation-delay: -35s; opacity: 0.65; }
+    .cloud-3 { top: 42%; width: 240px; animation-duration: 58s; animation-delay: -22s; opacity: 0.55; }
+    .cloud-4 { top: 66%; width: 420px; animation-duration: 105s; animation-delay: -50s; opacity: 0.7; }
+    .cloud-5 { top: 82%; width: 310px; animation-duration: 76s; animation-delay: -5s; opacity: 0.6; }
+
+    @keyframes driftClouds {
+      0% { transform: translateX(-450px); }
+      100% { transform: translateX(calc(100vw + 450px)); }
+    }
+
+    /* Conteneur principal au-dessus des nuages */
+    .app-wrapper {
+      position: relative;
+      z-index: 10;
+    }
+
+    /* Cartes Glassmorphism lumineuses */
+    .sky-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 2px solid var(--glass-border);
+      border-radius: 1.15rem;
+      box-shadow: 0 10px 30px rgba(3, 105, 161, 0.14);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    body.high-contrast .sky-card {
+      border-width: 3px;
+      box-shadow: 0 6px 0 #0f172a;
+    }
+
+    /* Bandeau défilant (Ticker) */
+    .ticker-wrap {
+      width: 100%;
+      overflow: hidden;
+      background: var(--ticker-bg);
+      border-bottom: 2px solid rgba(255, 255, 255, 0.35);
+      padding: 0.65rem 0;
+    }
+
+    .ticker {
+      display: inline-block;
+      white-space: nowrap;
+      padding-inline-start: 100%;
+      animation: marquee 34s linear infinite;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--ticker-text);
+    }
+
+    [dir="rtl"] .ticker {
+      animation: marquee-rtl 34s linear infinite;
+    }
+
+    .ticker:hover {
+      animation-play-state: paused;
+    }
+
+    @keyframes marquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+
+    @keyframes marquee-rtl {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(100%); }
+    }
+
+    /* Carte Leaflet */
+    #map {
+      height: 380px;
+      width: 100%;
+      border-radius: 0.85rem;
+      border: 2px solid rgba(2, 132, 199, 0.35);
+      z-index: 1;
+    }
+
+    /* Boutons & Champs accessibles */
+    .btn-sky {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      color: #ffffff;
+      font-weight: 700;
+      border-radius: 0.65rem;
+      padding: 0.55rem 1rem;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+    }
+
+    .btn-sky:hover {
+      background: linear-gradient(135deg, #0369a1, #075985);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+    }
+
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--text-main);
+      font-weight: 600;
+      border-radius: 0.65rem;
+      padding: 0.5rem 0.85rem;
+      border: 2px solid #bae6fd;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+    }
+
+    .btn-outline:hover, .btn-outline.active {
+      background: #e0f2fe;
+      border-color: #0284c7;
+      color: #0369a1;
+    }
+
+    body.high-contrast .btn-outline {
+      border-color: #000000;
+      background: #ffffff;
+      color: #000000;
+    }
+
+    body.high-contrast .btn-outline.active {
+      background: #000000;
+      color: #fde047;
+    }
+
+    .input-sky {
+      background: #ffffff;
+      color: var(--text-main);
+      border: 2px solid #bae6fd;
+      border-radius: 0.65rem;
+      padding: 0.5rem 0.75rem;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input-sky:focus {
+      border-color: #0284c7;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
+    }
+
+    body.high-contrast .input-sky {
+      border-color: #000000;
+    }
+
+    /* Boîte de notification sans alert() */
+    #toastBox {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      z-index: 9999;
+      max-width: 90vw;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    [dir="rtl"] #toastBox {
+      right: auto;
+      left: 1.25rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Arrière-plan Ciel & Nuages qui traversent l'écran -->
+  <div class="sky-clouds-container" aria-hidden="true">
+    <div class="sun-glow"></div>
+
+    <!-- Nuage SVG 1 -->
+    <svg class="cloud cloud-1" viewBox="0 0 240 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M55 85H190C212.091 85 230 67.0914 230 45C230 24.3654 214.374 7.38126 194.287 5.22481C186.178 -11.3324 169.17 -22 149.5 -22C125.631 -22 105.626 -5.2392 100.703 17.1695C95.4426 14.5042 89.4936 13 83.1818 13C62.6468 13 46 29.6468 46 50.1818C46 51.4048 46.059 52.614 46.1743 53.8065C25.8185 55.6612 10 72.7354 10 93.5C10 95.382 10.1304 97.2335 10.3827 99.046C15.8628 90.5833 33.8906 85 55 85Z" transform="translate(0, 12)" fill="url(#cloudGrad1)"/>
+      <defs>
+        <linearGradient id="cloudGrad1" x1="120" y1="0" x2="120" y2="95" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#FFFFFF"/>
+          <stop offset="100%" stop-color="#E0F2FE"/>
+        </linearGradient>
+      </defs>
+    </svg>
+
+    <!-- Nuage SVG 2 -->
+    <svg class="cloud cloud-2" viewBox="0 0 280 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M45 95H230C252.091 95 270 77.0914 270 55C270 34.482 254.549 17.5718 234.621 15.2602C225.568 0.146355 209.026 -10 190 -10C168.42 -10 149.903 3.04671 141.946 21.6665C134.985 17.4342 126.826 15 118.091 15C93.7402 15 74 34.7402 74 59.0909C74 60.413 74.0582 61.7215 74.1721 63.014C46.5194 64.9383 25 87.9261 25 116H45V95Z" transform="translate(0, 8)" fill="url(#cloudGrad2)"/>
+      <defs>
+        <linearGradient id="cloudGrad2" x1="140" y1="0" x2="140" y2="105" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#FFFFFF"/>
+          <stop offset="100%" stop-color="#BAE6FD"/>
+        </linearGradient>
+      </defs>
+    </svg>
+
+    <!-- Nuage SVG 3 -->
+    <svg class="cloud cloud-3" viewBox="0 0 220 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="70" cy="55" rx="55" ry="28" fill="#FFFFFF"/>
+      <ellipse cx="120" cy="45" rx="60" ry="35" fill="#FFFFFF"/>
+      <ellipse cx="165" cy="58" rx="45" ry="25" fill="#F0F9FF"/>
+    </svg>
+
+    <!-- Nuage SVG 4 -->
+    <svg class="cloud cloud-4" viewBox="0 0 300 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="85" cy="70" rx="70" ry="32" fill="#FFFFFF"/>
+      <ellipse cx="150" cy="55" rx="80" ry="42" fill="#FFFFFF"/>
+      <ellipse cx="220" cy="68" rx="65" ry="30" fill="#E0F2FE"/>
+    </svg>
+
+    <!-- Nuage SVG 5 -->
+    <svg class="cloud cloud-5" viewBox="0 0 240 95" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="75" cy="60" rx="58" ry="26" fill="#FFFFFF"/>
+      <ellipse cx="130" cy="48" rx="64" ry="34" fill="#FFFFFF"/>
+      <ellipse cx="178" cy="62" rx="48" ry="24" fill="#F0F9FF"/>
+    </svg>
+  </div>
+
+  <!-- Application Principale -->
+  <div class="app-wrapper">
+
+    <!-- Bandeau défilant en temps réel -->
+    <div class="ticker-wrap" role="region" aria-label="Bandeau d'information météo">
+      <div class="ticker" id="tickerText">
+        INITIALISATION DU BULLETIN EXPERT MULTI-MODÈLES • EN ATTENTE DES DONNÉES...
+      </div>
+    </div>
+
+    <!-- Barre Supérieure : Titre, Accessibilité Malvoyants & Multilingue -->
+    <header class="max-w-7xl mx-auto px-4 pt-4">
+      <div class="sky-card p-4 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+        
+        <!-- Logo & Statut Réseau -->
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="bg-sky-600 text-white p-2.5 rounded-xl shadow-md">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-xl md:text-2xl font-extrabold tracking-tight text-sky-950" data-i18n="appTitle">
+              MÉTÉO EXPERT IA
+            </h1>
+            <p class="text-xs md:text-sm font-medium text-slate-600" data-i18n="appSubtitle">
+              Prévisions Multi-Modèles & Bulletin Intelligent
+            </p>
+          </div>
+          <span id="netStatus" class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border-2 border-emerald-400">
+            EN LIGNE
+          </span>
+        </div>
+
+        <!-- Contrôles Accessibilité (Malvoyants) & Langues (FR / EN / AR) -->
+        <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-between lg:justify-end">
+          
+          <!-- Groupe Zoom / Malvoyants -->
+          <div class="flex items-center gap-1.5 bg-sky-50/90 p-1.5 rounded-xl border border-sky-200" role="group" aria-label="Accessibilité et taille du texte">
+            <span class="text-xs font-bold text-sky-900 px-1.5 hidden sm:inline" data-i18n="zoomLabel">Taille :</span>
+            <button type="button" class="btn-outline text-xs py-1 px-2.5 font-extrabold" onclick="setZoomLevel(16)" id="zoom100" title="Taille normale (100%)">A</button>
+            <button type="button" class="btn-outline text-sm py-1 px-2.5 font-extrabold" onclick="setZoomLevel(19)" id="zoom120" title="Grand texte (120%)">A+</button>
+            <button type="button" class="btn-outline text-base py-1 px-2.5 font-extrabold" onclick="setZoomLevel(22)" id="zoom140" title="Très grand texte malvoyants (140%)">A++</button>
+            <button type="button" class="btn-outline text-xs py-1 px-2.5 font-bold" onclick="toggleHighContrast()" id="contrastBtn" data-i18n="contrastBtn" title="Contraste élevé">
+              👁️ Contraste
+            </button>
+          </div>
+
+          <!-- Sélecteur Multilingue (FR / EN / AR) -->
+          <div class="flex items-center gap-1 bg-sky-50/90 p-1.5 rounded-xl border border-sky-200" role="group" aria-label="Sélecteur de langue">
+            <button type="button" class="btn-outline text-xs py-1 px-2.5 font-bold active" onclick="setLanguage('fr')" id="lang-fr">FR</button>
+            <button type="button" class="btn-outline text-xs py-1 px-2.5 font-bold" onclick="setLanguage('en')" id="lang-en">EN</button>
+            <button type="button" class="btn-outline text-xs py-1 px-2.5 font-bold" onclick="setLanguage('ar')" id="lang-ar">العربية</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Panneau d'Ajustement des Coordonnées & Sélection de Lieu -->
+    <section class="max-w-7xl mx-auto px-4 pt-4">
+      <div class="sky-card p-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-3">
+          <h2 class="text-base md:text-lg font-extrabold text-sky-900 flex items-center gap-2">
+            <span>📍</span>
+            <span data-i18n="coordsTitle">Ajuster les Coordonnées & Lieu du Bulletin</span>
+          </h2>
+
+          <!-- Villes rapides -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs font-bold text-slate-600 me-1" data-i18n="quickCities">Villes rapides :</span>
+            <button type="button" class="btn-outline text-xs py-1 px-2.5" onclick="selectPresetCity('Montréal', 45.5017, -73.5673)">Montréal</button>
+            <button type="button" class="btn-outline text-xs py-1 px-2.5" onclick="selectPresetCity('Paris', 48.8566, 2.3522)">Paris</button>
+            <button type="button" class="btn-outline text-xs py-1 px-2.5" onclick="selectPresetCity('Alger', 36.7538, 3.0588)">Alger</button>
+            <button type="button" class="btn-outline text-xs py-1 px-2.5" onclick="selectPresetCity('Casablanca', 33.5731, -7.5898)">Casablanca</button>
+            <button type="button" class="btn-outline text-xs py-1 px-2.5" onclick="selectPresetCity('Le Caire', 30.0444, 31.2357)">Le Caire</button>
+          </div>
+        </div>
+
+        <!-- Formulaire de coordonnées + GPS + Actualisation -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+          <div class="lg:col-span-3">
+            <label for="cityInput" class="block text-xs font-bold text-slate-700 mb-1" data-i18n="cityLabel">Nom du lieu / Station</label>
+            <input type="text" id="cityInput" value="Montréal" class="input-sky w-full" placeholder="Ex: Montréal" />
+          </div>
+
+          <div class="lg:col-span-2">
+            <label for="latInput" class="block text-xs font-bold text-slate-700 mb-1" data-i18n="latLabel">Latitude (°N/S)</label>
+            <input type="number" id="latInput" value="45.5017" step="0.0001" min="-90" max="90" class="input-sky w-full" />
+          </div>
+
+          <div class="lg:col-span-2">
+            <label for="lonInput" class="block text-xs font-bold text-slate-700 mb-1" data-i18n="lonLabel">Longitude (°E/O)</label>
+            <input type="number" id="lonInput" value="-73.5673" step="0.0001" min="-180" max="180" class="input-sky w-full" />
+          </div>
+
+          <div class="lg:col-span-5 flex flex-wrap gap-2">
+            <button type="button" class="btn-sky flex-1" onclick="fetchWeatherData()">
+              <span>🔄</span>
+              <span data-i18n="btnUpdate">Actualiser Bulletin</span>
+            </button>
+            <button type="button" class="btn-outline" onclick="useMyGPS()">
+              <span>🛰️</span>
+              <span data-i18n="btnGPS">Ma Position GPS</span>
+            </button>
+            <button type="button" class="btn-outline" onclick="loadOfflineCache()">
+              <span>💾</span>
+              <span data-i18n="btnCache">Cache</span>
+            </button>
+          </div>
+        </div>
+        <p class="text-xs text-slate-600 mt-2 font-medium" data-i18n="mapClickHint">
+          💡 Astuce : Cliquez n'importe où sur la carte ci-dessous pour ajuster automatiquement les coordonnées et générer le bulletin météo correspondant.
+        </p>
+      </div>
+    </section>
+
+    <!-- Grille Principale : Carte + Bulletin Météo & Modèles -->
+    <main class="max-w-7xl mx-auto px-4 py-4 grid grid-cols-1 lg:grid-cols-12 gap-5">
+      
+      <!-- Colonne Gauche (7 cols) : Carte Interactive & Simulation -->
+      <div class="lg:col-span-7 flex flex-col gap-5">
+        <div class="sky-card p-4">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+            <h2 class="text-lg font-extrabold text-sky-900" data-i18n="mapTitle">
+              🗺️ Carte Météo Interactive & Simulation
+            </h2>
+            <span id="coordsDisplayBadge" class="text-xs font-bold bg-sky-100 text-sky-900 px-3 py-1 rounded-full border border-sky-300">
+              45.5017°, -73.5673°
+            </span>
+          </div>
+
+          <div id="map"></div>
+
+          <!-- Barre de simulation temporelle -->
+          <div class="mt-3 bg-sky-50/95 border border-sky-200 rounded-xl p-3 flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label for="timeSlider" class="font-bold text-sm text-sky-950">
+                <span data-i18n="horizonLabel">Horizon de prévision :</span>
+                <span class="bg-sky-600 text-white px-2 py-0.5 rounded-md ms-1">+<span id="hourLabel">0</span>h</span>
+              </label>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="layerMode" onchange="updateSimulation()" class="input-sky text-xs py-1.5">
+                  <option value="temp" data-i18n="optTemp">Couleur : Température (°C)</option>
+                  <option value="precip" data-i18n="optPrecip">Couleur : Précipitations (mm)</option>
+                  <option value="wind" data-i18n="optWind">Couleur : Vent (km/h)</option>
+                </select>
+                <button type="button" class="btn-sky text-xs py-1.5 px-3" id="playBtn" onclick="togglePlay()">
+                  ▶ <span data-i18n="btnSimulate">Simuler</span>
+                </button>
+              </div>
+            </div>
+
+            <input type="range" id="timeSlider" min="0" max="72" value="0" class="w-full accent-sky-600 cursor-pointer h-2.5" oninput="updateSimulation()" />
+
+            <!-- Légende des seuils -->
+            <div class="flex flex-wrap gap-3 text-xs font-bold text-slate-700 pt-1">
+              <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded-full inline-block bg-blue-500"></i><span data-i18n="legCold">Froid / Pluie faible</span></span>
+              <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded-full inline-block bg-emerald-500"></i><span data-i18n="legMild">Tempéré / Stable</span></span>
+              <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded-full inline-block bg-amber-500"></i><span data-i18n="legWarm">Chaud / Pluie modérée</span></span>
+              <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded-full inline-block bg-red-500"></i><span data-i18n="legExtreme">Extrême / Alerte seuil</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Colonne Droite (5 cols) : Bulletin Météo Détaillé, Multi-Modèles & IA -->
+      <div class="lg:col-span-5 flex flex-col gap-5">
+        
+        <!-- Carte Bulletin Météo Détaillé (Grand format lisible) -->
+        <div class="sky-card p-4 border-sky-300">
+          <div class="flex justify-between items-center mb-3">
+            <h2 class="text-lg font-extrabold text-sky-900" data-i18n="bulletinTitle">
+              🌤️ Bulletin Météo Détaillé
+            </h2>
+            <span id="bulletinTimeBadge" class="text-xs font-bold text-slate-600 bg-white px-2.5 py-1 rounded-lg border border-sky-200">
+              --:--
+            </span>
+          </div>
+
+          <!-- Indicateurs principaux grand format -->
+          <div class="grid grid-cols-3 gap-2.5 mb-3 text-center">
+            <div class="bg-gradient-to-b from-sky-50 to-white border border-sky-200 rounded-xl p-2.5">
+              <div class="text-xs font-bold text-slate-500" data-i18n="lblTemp">Température</div>
+              <div id="kpiTemp" class="text-2xl font-extrabold text-sky-900 mt-0.5">-- °C</div>
+            </div>
+            <div class="bg-gradient-to-b from-sky-50 to-white border border-sky-200 rounded-xl p-2.5">
+              <div class="text-xs font-bold text-slate-500" data-i18n="lblPrecip">Précipitations</div>
+              <div id="kpiPrecip" class="text-2xl font-extrabold text-blue-700 mt-0.5">-- mm</div>
+            </div>
+            <div class="bg-gradient-to-b from-sky-50 to-white border border-sky-200 rounded-xl p-2.5">
+              <div class="text-xs font-bold text-slate-500" data-i18n="lblWind">Vent</div>
+              <div id="kpiWind" class="text-2xl font-extrabold text-teal-800 mt-0.5">-- km/h</div>
+            </div>
+          </div>
+
+          <!-- Synthèse textuelle automatique du bulletin -->
+          <div id="autoBulletinText" class="bg-sky-50/90 border-s-4 border-sky-600 p-3 rounded-lg text-sm leading-relaxed font-medium text-slate-800">
+            Chargement du bulletin météorologique...
+          </div>
+        </div>
+
+        <!-- Comparateur Multi-Modèles -->
+        <div class="sky-card p-4">
+          <h2 class="text-lg font-extrabold text-sky-900 mb-1" data-i18n="modelsTitle">
+            📊 Comparateur Multi-Modèles & Fiabilité
+          </h2>
+          <div id="confidenceSummary" class="text-sm font-semibold text-slate-700 mb-3">
+            Indice de confiance : <strong>-- %</strong>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm border-collapse">
+              <thead>
+                <tr class="bg-sky-100/80 text-sky-950 border-b-2 border-sky-300">
+                  <th class="p-2 text-start font-extrabold" data-i18n="thModel">Modèle</th>
+                  <th class="p-2 text-start font-extrabold" data-i18n="thTemp">Temp.</th>
+                  <th class="p-2 text-start font-extrabold" data-i18n="thRain">Pluie</th>
+                  <th class="p-2 text-start font-extrabold" data-i18n="thWind">Vent</th>
+                  <th class="p-2 text-start font-extrabold" data-i18n="thTrend">Tendance</th>
+                </tr>
+              </thead>
+              <tbody id="modelsBody" class="divide-y divide-sky-200 font-medium">
+                <tr><td colspan="5" class="p-3 text-center text-slate-500">...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Analyse Experte IA (Ollama Local) -->
+        <div class="sky-card p-4">
+          <h2 class="text-lg font-extrabold text-sky-900 mb-2" data-i18n="aiTitle">
+            🤖 Analyse Experte IA (Ollama Local)
+          </h2>
+          <div class="flex flex-wrap gap-2 mb-2.5">
+            <input type="text" id="ollamaModel" value="llama3" class="input-sky w-32 text-sm" title="Modèle Ollama" />
+            <button type="button" class="btn-sky flex-1 text-sm" onclick="askOllama()">
+              <span>✨</span>
+              <span data-i18n="btnAskAI">Générer Bulletin IA</span>
+            </button>
+          </div>
+          <div id="aiOutput" class="bg-white/95 border border-sky-200 rounded-xl p-3 min-h-[110px] text-sm leading-relaxed whitespace-pre-wrap text-slate-800" data-i18n="aiPlaceholder">
+            Cliquez sur « Générer Bulletin IA » pour interroger votre modèle local Ollama (http://localhost:11434) sur la base des données actuelles ou en cache hors ligne.
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Notification flottante (remplace alert) -->
+  <div id="toastBox" class="hidden sky-card px-4 py-3 border-2 border-sky-600 shadow-xl font-bold text-sm text-sky-950"></div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // Dictionnaire complet Multilingue : Français (fr), Anglais (en), Arabe (ar)
+    const i18n = {
+      fr: {
+        appTitle: "MÉTÉO EXPERT IA",
+        appSubtitle: "Prévisions Multi-Modèles & Bulletin Intelligent",
+        online: "EN LIGNE",
+        offline: "HORS LIGNE (CACHE)",
+        zoomLabel: "Taille :",
+        contrastBtn: "👁️ Contraste",
+        coordsTitle: "Ajuster les Coordonnées & Lieu du Bulletin",
+        quickCities: "Villes rapides :",
+        cityLabel: "Nom du lieu / Station",
+        latLabel: "Latitude (°N/S)",
+        lonLabel: "Longitude (°E/O)",
+        btnUpdate: "Actualiser Bulletin",
+        btnGPS: "Ma Position GPS",
+        btnCache: "Cache",
+        mapClickHint: "💡 Astuce : Cliquez n'importe où sur la carte ci-dessous pour ajuster automatiquement les coordonnées et générer le bulletin météo correspondant.",
+        mapTitle: "🗺️ Carte Météo Interactive & Simulation",
+        horizonLabel: "Horizon de prévision :",
+        optTemp: "Couleur : Température (°C)",
+        optPrecip: "Couleur : Précipitations (mm)",
+        optWind: "Couleur : Vent (km/h)",
+        btnSimulate: "Simuler",
+        btnPause: "Pause",
+        legCold: "Froid / Pluie faible",
+        legMild: "Tempéré / Stable",
+        legWarm: "Chaud / Pluie modérée",
+        legExtreme: "Extrême / Alerte seuil",
+        bulletinTitle: "🌤️ Bulletin Météo Détaillé",
+        lblTemp: "Température",
+        lblPrecip: "Précipitations",
+        lblWind: "Vent",
+        modelsTitle: "📊 Comparateur Multi-Modèles & Fiabilité",
+        thModel: "Modèle",
+        thTemp: "Temp.",
+        thRain: "Pluie",
+        thWind: "Vent",
+        thTrend: "Tendance",
+        aiTitle: "🤖 Analyse Experte IA (Ollama Local)",
+        btnAskAI: "Générer Bulletin IA",
+        aiPlaceholder: "Cliquez sur « Générer Bulletin IA » pour interroger votre modèle local Ollama (http://localhost:11434) sur la base des données actuelles ou en cache hors ligne.",
+        trendUp: "↗ Hausse",
+        trendDown: "↘ Baisse",
+        trendStable: "→ Stable",
+        confSummary: (h, spread, rel) => `Horizon +${h}h • Écart modèles : <strong>${spread} °C</strong> • Fiabilité estimée : <strong>${rel} %</strong>`,
+        autoBulletin: (city, time, h, temp, precip, wind, rel, skyDesc, advice) =>
+          `📍 <strong>Bulletin pour ${city}</strong> (Échéance ${time}, +${h}h) : ${skyDesc} La température moyenne prévue est de <strong>${temp}°C</strong>, avec des précipitations estimées à <strong>${precip} mm</strong> et un vent soufflant à <strong>${wind} km/h</strong>. Indice de fiabilité multi-modèles : <strong>${rel}%</strong>. ${advice}`,
+        skyFreezing: "Conditions froides ou hivernales.",
+        skyRainy: "Temps humide avec averses ou pluie active.",
+        skyHot: "Temps chaud et lumineux.",
+        skyPleasant: "Ciel clément et conditions tempérées.",
+        adviceWind: "⚠️ Attention aux rafales de vent soutenues.",
+        adviceRain: "☂️ Prévoyez un parapluie ou un équipement imperméable.",
+        adviceCold: "🧥 Couvrez-vous chaudement face aux basses températures.",
+        adviceGood: "✅ Conditions favorables pour les déplacements.",
+        tickerMsg: (city, time, h, temp, precip, wind, rel, sync) =>
+          `BULLETIN TEMPS RÉEL [${city.toUpperCase()}] • ÉCHÉANCE ${time} (+${h}H) • TEMP MOY: ${temp}°C • PRÉCIPITATIONS: ${precip} MM • VENT: ${wind} KM/H • FIABILITÉ MULTI-MODÈLES: ${rel}% • DERNIÈRE SYNCHRO: ${sync}`,
+        msgNoCache: "Aucune donnée en cache hors ligne disponible.",
+        msgLoadFirst: "Chargez d'abord les données météo (en ligne ou depuis le cache).",
+        msgGPSOk: "Position GPS détectée ! Mise à jour du bulletin...",
+        msgGPSErr: "Impossible d'accéder à la position GPS.",
+        msgMapClick: "Nouvelles coordonnées sélectionnées sur la carte.",
+        aiLoading: "Analyse en cours via Ollama local...",
+        aiErr: "Impossible de joindre Ollama sur http://localhost:11434.\nVérifiez qu'Ollama est lancé avec OLLAMA_ORIGINS=\"*\" pour autoriser l'accès depuis le navigateur."
+      },
+      en: {
+        appTitle: "EXPERT WEATHER AI",
+        appSubtitle: "Multi-Model Forecasts & Smart Weather Bulletin",
+        online: "ONLINE",
+        offline: "OFFLINE (CACHE)",
+        zoomLabel: "Size:",
+        contrastBtn: "👁️ Contrast",
+        coordsTitle: "Adjust Coordinates & Bulletin Location",
+        quickCities: "Quick cities:",
+        cityLabel: "Location / Station Name",
+        latLabel: "Latitude (°N/S)",
+        lonLabel: "Longitude (°E/W)",
+        btnUpdate: "Update Bulletin",
+        btnGPS: "My GPS Location",
+        btnCache: "Cache",
+        mapClickHint: "💡 Tip: Click anywhere on the map below to automatically adjust coordinates and generate the matching weather bulletin.",
+        mapTitle: "🗺️ Interactive Weather Map & Simulation",
+        horizonLabel: "Forecast horizon:",
+        optTemp: "Color: Temperature (°C)",
+        optPrecip: "Color: Precipitation (mm)",
+        optWind: "Color: Wind (km/h)",
+        btnSimulate: "Simulate",
+        btnPause: "Pause",
+        legCold: "Cold / Light rain",
+        legMild: "Mild / Stable",
+        legWarm: "Warm / Moderate rain",
+        legExtreme: "Extreme / Threshold alert",
+        bulletinTitle: "🌤️ Detailed Weather Bulletin",
+        lblTemp: "Temperature",
+        lblPrecip: "Precipitation",
+        lblWind: "Wind",
+        modelsTitle: "📊 Multi-Model Comparison & Reliability",
+        thModel: "Model",
+        thTemp: "Temp.",
+        thRain: "Rain",
+        thWind: "Wind",
+        thTrend: "Trend",
+        aiTitle: "🤖 Expert AI Analysis (Local Ollama)",
+        btnAskAI: "Generate AI Bulletin",
+        aiPlaceholder: "Click « Generate AI Bulletin » to query your local Ollama model (http://localhost:11434) using current or cached weather data.",
+        trendUp: "↗ Rising",
+        trendDown: "↘ Falling",
+        trendStable: "→ Stable",
+        confSummary: (h, spread, rel) => `Horizon +${h}h • Model spread: <strong>${spread} °C</strong> • Estimated reliability: <strong>${rel} %</strong>`,
+        autoBulletin: (city, time, h, temp, precip, wind, rel, skyDesc, advice) =>
+          `📍 <strong>Bulletin for ${city}</strong> (Valid ${time}, +${h}h): ${skyDesc} Average expected temperature is <strong>${temp}°C</strong>, with estimated precipitation of <strong>${precip} mm</strong> and wind blowing at <strong>${wind} km/h</strong>. Multi-model reliability index: <strong>${rel}%</strong>. ${advice}`,
+        skyFreezing: "Cold or wintry weather conditions.",
+        skyRainy: "Wet conditions with active rain or showers.",
+        skyHot: "Warm and bright weather conditions.",
+        skyPleasant: "Clement skies and mild conditions.",
+        adviceWind: "⚠️ Watch out for strong wind gusts.",
+        adviceRain: "☂️ Bring an umbrella or waterproof gear.",
+        adviceCold: "🧥 Dress warmly for low temperatures.",
+        adviceGood: "✅ Favorable conditions for travel and outdoor activities.",
+        tickerMsg: (city, time, h, temp, precip, wind, rel, sync) =>
+          `REAL-TIME BULLETIN [${city.toUpperCase()}] • VALID ${time} (+${h}H) • AVG TEMP: ${temp}°C • PRECIPITATION: ${precip} MM • WIND: ${wind} KM/H • MULTI-MODEL RELIABILITY: ${rel}% • LAST SYNC: ${sync}`,
+        msgNoCache: "No offline cached data available.",
+        msgLoadFirst: "Please load weather data first (online or from cache).",
+        msgGPSOk: "GPS location detected! Updating bulletin...",
+        msgGPSErr: "Unable to access GPS location.",
+        msgMapClick: "New coordinates selected on the map.",
+        aiLoading: "Analyzing via local Ollama...",
+        aiErr: "Unable to reach Ollama at http://localhost:11434.\nMake sure Ollama is running with OLLAMA_ORIGINS=\"*\" to allow browser access."
+      },
+      ar: {
+        appTitle: "خبير الطقس الذكي",
+        appSubtitle: "توقعات متعددة النماذج ونشرة جوية شاملة",
+        online: "متصل بالإنترنت",
+        offline: "وضع عدم الاتصال (مخزن)",
+        zoomLabel: "حجم الخط:",
+        contrastBtn: "👁️ تباين عالٍ",
+        coordsTitle: "ضبط الإحداثيات وموقع النشرة الجوية",
+        quickCities: "مدن سريعة:",
+        cityLabel: "اسم المدينة / المحطة",
+        latLabel: "خط العرض (Latitude)",
+        lonLabel: "خط الطول (Longitude)",
+        btnUpdate: "تحديث النشرة",
+        btnGPS: "موقعي GPS",
+        btnCache: "الذاكرة",
+        mapClickHint: "💡 تلميح: انقر في أي مكان على الخريطة أدناه لضبط الإحداثيات تلقائياً وإصدار النشرة الجوية الخاصة بالموقع.",
+        mapTitle: "🗺️ خريطة الطقس التفاعلية والمحاكاة",
+        horizonLabel: "أفق التوقعات:",
+        optTemp: "اللون: درجة الحرارة (°C)",
+        optPrecip: "اللون: التساقطات المطرية (mm)",
+        optWind: "اللون: سرعة الرياح (km/h)",
+        btnSimulate: "محاكاة",
+        btnPause: "إيقاف مؤقت",
+        legCold: "بارد / أمطار خفيفة",
+        legMild: "معتدل / مستقر",
+        legWarm: "دافئ / أمطار متوسطة",
+        legExtreme: "شديد / تنبيه طقس",
+        bulletinTitle: "🌤️ النشرة الجوية المفصلة",
+        lblTemp: "درجة الحرارة",
+        lblPrecip: "التساقطات",
+        lblWind: "الرياح",
+        modelsTitle: "📊 مقارنة النماذج الجوية والموثوقية",
+        thModel: "النموذج",
+        thTemp: "الحرارة",
+        thRain: "المطر",
+        thWind: "الرياح",
+        thTrend: "الاتجاه",
+        aiTitle: "🤖 التحليل الذكي للطقس (Ollama المحلي)",
+        btnAskAI: "توليد نشرة بالذكاء الاصطناعي",
+        aiPlaceholder: "انقر على « توليد نشرة بالذكاء الاصطناعي » لاستشارة نموذج Ollama المحلي (http://localhost:11434) بناءً على بيانات الطقس الحالية.",
+        trendUp: "↗ ارتفاع",
+        trendDown: "↘ انخفاض",
+        trendStable: "→ استقرار",
+        confSummary: (h, spread, rel) => `الأفق +${h} ساعة • الفارق بين النماذج: <strong>${spread} °C</strong> • الموثوقية المقدرة: <strong>${rel} %</strong>`,
+        autoBulletin: (city, time, h, temp, precip, wind, rel, skyDesc, advice) =>
+          `📍 <strong>النشرة الجوية لـ ${city}</strong> (التوقيت ${time}، +${h} ساعة): ${skyDesc} تبلغ درجة الحرارة المتوقعة <strong>${temp}°C</strong>، مع تساقطات تقدر بـ <strong>${precip} ملم</strong> ورياح بسرعة <strong>${wind} كم/س</strong>. مؤشر موثوقية النماذج: <strong>${rel}%</strong>. ${advice}`,
+        skyFreezing: "أجواء باردة أو شتوية.",
+        skyRainy: "طقس رطب مع زخات مطرية.",
+        skyHot: "طقس حار ومشمس.",
+        skyPleasant: "سماء صافية وأجواء معتدلة.",
+        adviceWind: "⚠️ يرجى الانتباه لهبات الرياح القوية.",
+        adviceRain: "☂️ يُنصح بحمل مظلة أو ملابس واقية من المطر.",
+        adviceCold: "🧥 ارتدِ ملابس دافئة لمواجهة انخفاض الحرارة.",
+        adviceGood: "✅ ظروف جوية ملائمة للتنقل والأنشطة الخارجية.",
+        tickerMsg: (city, time, h, temp, precip, wind, rel, sync) =>
+          `النشرة الجوية المباشرة [${city}] • التوقيت ${time} (+${h} ساعة) • الحرارة: ${temp}°C • الأمطار: ${precip} ملم • الرياح: ${wind} كم/س • الموثوقية: ${rel}% • آخر تحديث: ${sync}`,
+        msgNoCache: "لا توجد بيانات مخزنة لوضع عدم الاتصال.",
+        msgLoadFirst: "يرجى تحميل بيانات الطقس أولاً.",
+        msgGPSOk: "تم تحديد موقع GPS بنجاح! جاري تحديث النشرة...",
+        msgGPSErr: "تعذر الوصول إلى موقع GPS.",
+        msgMapClick: "تم تحديد إحداثيات جديدة على الخريطة.",
+        aiLoading: "جاري التحليل عبر Ollama المحلي...",
+        aiErr: "تعذر الاتصال بخادم Ollama المحلي على http://localhost:11434."
+      }
+    };
+
+    let currentLang = 'fr';
+    let map, simCircle, locationMarker;
+    let weatherState = null;
+    let playTimer = null;
+
+    // Affichage d'une notification élégante (sans alert)
+    function showToast(message) {
+      const box = document.getElementById('toastBox');
+      box.textContent = message;
+      box.classList.remove('hidden');
+      clearTimeout(box._timeout);
+      box._timeout = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 3800);
+    }
+
+    // Accessibilité : Ajustement de la taille de police (A / A+ / A++)
+    function setZoomLevel(pxSize) {
+      document.documentElement.style.setProperty('--base-font-size', pxSize + 'px');
+      ['zoom100', 'zoom120', 'zoom140'].forEach(id => document.getElementById(id).classList.remove('active'));
+      if (pxSize === 16) document.getElementById('zoom100').classList.add('active');
+      if (pxSize === 19) document.getElementById('zoom120').classList.add('active');
+      if (pxSize === 22) document.getElementById('zoom140').classList.add('active');
+      if (map) setTimeout(() => map.invalidateSize(), 200);
+    }
+
+    // Accessibilité : Mode Contraste Élevé
+    function toggleHighContrast() {
+      document.body.classList.toggle('high-contrast');
+      document.getElementById('contrastBtn').classList.toggle('active');
+    }
+
+    // Changement de langue (FR / EN / AR) avec bascule RTL automatique
+    function setLanguage(lang) {
+      currentLang = lang;
+      const htmlEl = document.documentElement;
+      htmlEl.lang = lang;
+      htmlEl.dir = (lang === 'ar') ? 'rtl' : 'ltr';
+
+      ['fr', 'en', 'ar'].forEach(l => {
+        document.getElementById(`lang-${l}`).classList.toggle('active', l === lang);
+      });
+
+      const dict = i18n[lang];
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key] && typeof dict[key] === 'string') {
+          el.textContent = dict[key];
+        }
+      });
+
+      updateNetworkBadge();
+      if (weatherState) {
+        updateSimulation();
+      }
+      if (map) setTimeout(() => map.invalidateSize(), 200);
+    }
+
+    // Initialisation de la carte Leaflet en thème clair Ciel/Jour
+    function initMap() {
+      map = L.map('map').setView([45.5017, -73.5673], 7);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap & CARTO'
+      }).addTo(map);
+
+      simCircle = L.circle([45.5017, -73.5673], {
+        radius: 42000,
+        color: '#0284c7',
+        fillColor: '#38bdf8',
+        fillOpacity: 0.35,
+        weight: 2
+      }).addTo(map);
+
+      locationMarker = L.marker([45.5017, -73.5673], { draggable: true }).addTo(map);
+
+      // Glisser-déposer du marqueur
+      locationMarker.on('dragend', function (e) {
+        const pos = e.target.getLatLng();
+        applyNewCoordinates(pos.lat, pos.lng, `${pos.lat.toFixed(3)}°, ${pos.lng.toFixed(3)}°`);
+      });
+
+      // Clic direct sur la carte pour ajuster les coordonnées
+      map.on('click', function (e) {
+        applyNewCoordinates(e.latlng.lat, e.latlng.lng, `${e.latlng.lat.toFixed(3)}°, ${e.latlng.lng.toFixed(3)}°`);
+        showToast(i18n[currentLang].msgMapClick);
+      });
+    }
+
+    function applyNewCoordinates(lat, lon, labelName) {
+      const fixedLat = parseFloat(lat.toFixed(4));
+      const fixedLon = parseFloat(lon.toFixed(4));
+      document.getElementById('latInput').value = fixedLat;
+      document.getElementById('lonInput').value = fixedLon;
+      if (labelName) {
+        document.getElementById('cityInput').value = labelName;
+      }
+      document.getElementById('coordsDisplayBadge').textContent = `${fixedLat}°, ${fixedLon}°`;
+      fetchWeatherData();
+    }
+
+    function selectPresetCity(name, lat, lon) {
+      document.getElementById('cityInput').value = name;
+      document.getElementById('latInput').value = lat;
+      document.getElementById('lonInput').value = lon;
+      document.getElementById('coordsDisplayBadge').textContent = `${lat}°, ${lon}°`;
+      fetchWeatherData();
+    }
+
+    // Géolocalisation GPS du navigateur
+    function useMyGPS() {
+      if (!navigator.geolocation) {
+        showToast(i18n[currentLang].msgGPSErr);
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          showToast(i18n[currentLang].msgGPSOk);
+          applyNewCoordinates(pos.coords.latitude, pos.coords.longitude, "Position GPS");
+        },
+        () => {
+          showToast(i18n[currentLang].msgGPSErr);
+        },
+        { timeout: 8000 }
+      );
+    }
+
+    function updateNetworkBadge() {
+      const badge = document.getElementById('netStatus');
+      const dict = i18n[currentLang];
+      if (navigator.onLine) {
+        badge.textContent = dict.online;
+        badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border-2 border-emerald-400';
+      } else {
+        badge.textContent = dict.offline;
+        badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-red-100 text-red-800 border-2 border-red-400';
+      }
+    }
+    window.addEventListener('online', updateNetworkBadge);
+    window.addEventListener('offline', updateNetworkBadge);
+
+    // Récupération des données multi-modèles Open-Meteo
+    async function fetchWeatherData() {
+      updateNetworkBadge();
+      const lat = parseFloat(document.getElementById('latInput').value);
+      const lon = parseFloat(document.getElementById('lonInput').value);
+      if (isNaN(lat) || isNaN(lon)) return;
+
+      const city = document.getElementById('cityInput').value.trim() || `${lat.toFixed(2)}°, ${lon.toFixed(2)}°`;
+      document.getElementById('coordsDisplayBadge').textContent = `${lat.toFixed(4)}°, ${lon.toFixed(4)}°`;
+
+      map.setView([lat, lon], map.getZoom());
+      simCircle.setLatLng([lat, lon]);
+      locationMarker.setLatLng([lat, lon]);
+
+      if (!navigator.onLine) {
+        loadOfflineCache();
+        return;
+      }
+
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,precipitation,wind_speed_10m&models=gem_seamless,gfs_seamless,ecmwf_ifs025&forecast_days=3&timezone=auto`;
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("API Error");
+        const data = await res.json();
+        weatherState = { city, lat, lon, timestamp: new Date().toLocaleString(), data };
+        localStorage.setItem('meteo_expert_cache', JSON.stringify(weatherState));
+        updateSimulation();
+      } catch (e) {
+        loadOfflineCache();
+      }
+    }
+
+    function loadOfflineCache() {
+      const raw = localStorage.getItem('meteo_expert_cache');
+      if (!raw) {
+        showToast(i18n[currentLang].msgNoCache);
+        return;
+      }
+      weatherState = JSON.parse(raw);
+      document.getElementById('cityInput').value = weatherState.city;
+      document.getElementById('latInput').value = weatherState.lat;
+      document.getElementById('lonInput').value = weatherState.lon;
+      document.getElementById('netStatus').textContent = i18n[currentLang].offline;
+      document.getElementById('netStatus').className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-red-100 text-red-800 border-2 border-red-400';
+      updateSimulation();
+    }
+
+    function getColorForValue(mode, val) {
+      if (mode === 'temp') {
+        if (val <= 0) return '#2563eb';
+        if (val <= 18) return '#10b981';
+        if (val <= 28) return '#f59e0b';
+        return '#ef4444';
+      }
+      if (mode === 'precip') {
+        if (val === 0) return '#10b981';
+        if (val < 2) return '#2563eb';
+        if (val < 8) return '#f59e0b';
+        return '#ef4444';
+      }
+      if (val < 20) return '#10b981';
+      if (val < 40) return '#f59e0b';
+      return '#ef4444';
+    }
+
+    // Mise à jour de la simulation, de la carte, du tableau et du bulletin météo détaillé
+    function updateSimulation() {
+      if (!weatherState || !weatherState.data || !weatherState.data.hourly) return;
+      const dict = i18n[currentLang];
+      const h = parseInt(document.getElementById('timeSlider').value, 10);
+      const mode = document.getElementById('layerMode').value;
+      document.getElementById('hourLabel').textContent = h;
+
+      const hr = weatherState.data.hourly;
+      const models = [
+        { name: 'GEM (Canada)', t: hr.temperature_2m_gem_seamless?.[h], p: hr.precipitation_gem_seamless?.[h], w: hr.wind_speed_10m_gem_seamless?.[h] },
+        { name: 'ECMWF (Europe)', t: hr.temperature_2m_ecmwf_ifs025?.[h], p: hr.precipitation_ecmwf_ifs025?.[h], w: hr.wind_speed_10m_ecmwf_ifs025?.[h] },
+        { name: 'GFS (USA)', t: hr.temperature_2m_gfs_seamless?.[h], p: hr.precipitation_gfs_seamless?.[h], w: hr.wind_speed_10m_gfs_seamless?.[h] }
+      ];
+
+      // Calcul des moyennes et de la fiabilité
+      const temps = models.map(m => m.t).filter(v => typeof v === 'number');
+      const precips = models.map(m => m.p).filter(v => typeof v === 'number');
+      const winds = models.map(m => m.w).filter(v => typeof v === 'number');
+
+      const spread = temps.length > 1 ? (Math.max(...temps) - Math.min(...temps)) : 0;
+      const reliability = Math.max(45, Math.min(97, Math.round(96 - spread * 6 - h * 0.25)));
+
+      const avgT = temps.length ? (temps.reduce((a, b) => a + b, 0) / temps.length) : 12;
+      const avgP = precips.length ? (precips.reduce((a, b) => a + b, 0) / precips.length) : 0;
+      const avgW = winds.length ? (winds.reduce((a, b) => a + b, 0) / winds.length) : 10;
+
+      // Mise à jour des KPI du Bulletin Météo
+      document.getElementById('kpiTemp').textContent = `${avgT.toFixed(1)} °C`;
+      document.getElementById('kpiPrecip').textContent = `${avgP.toFixed(1)} mm`;
+      document.getElementById('kpiWind').textContent = `${Math.round(avgW)} km/h`;
+
+      const timeStr = (hr.time?.[h] || '').replace('T', ' ');
+      document.getElementById('bulletinTimeBadge').textContent = `${timeStr} (+${h}h)`;
+
+      // Génération automatique du texte du bulletin météo selon la langue
+      let skyDesc = dict.skyPleasant;
+      if (avgP >= 1.0) skyDesc = dict.skyRainy;
+      else if (avgT <= 0) skyDesc = dict.skyFreezing;
+      else if (avgT >= 27) skyDesc = dict.skyHot;
+
+      let advice = dict.adviceGood;
+      if (avgW >= 40) advice = dict.adviceWind;
+      else if (avgP >= 2.0) advice = dict.adviceRain;
+      else if (avgT <= -5) advice = dict.adviceCold;
+
+      document.getElementById('autoBulletinText').innerHTML = dict.autoBulletin(
+        weatherState.city, timeStr, h, avgT.toFixed(1), avgP.toFixed(1), Math.round(avgW), reliability, skyDesc, advice
+      );
+
+      // Indice de confiance
+      document.getElementById('confidenceSummary').innerHTML = dict.confSummary(h, spread.toFixed(1), reliability);
+
+      // Tableau multi-modèles
+      const tbody = document.getElementById('modelsBody');
+      tbody.innerHTML = models.map(m => {
+        const nextT = hr.temperature_2m_gem_seamless?.[Math.min(h + 3, 71)];
+        const trend = (typeof m.t === 'number' && typeof nextT === 'number')
+          ? (nextT > m.t + 0.5 ? dict.trendUp : nextT < m.t - 0.5 ? dict.trendDown : dict.trendStable)
+          : dict.trendStable;
+        return `<tr class="hover:bg-sky-50/80 transition-colors">
+          <td class="p-2 font-bold text-sky-950">${m.name}</td>
+          <td class="p-2">${m.t !== undefined ? m.t.toFixed(1) : '--'} °C</td>
+          <td class="p-2">${m.p !== undefined ? m.p.toFixed(1) : '--'} mm</td>
+          <td class="p-2">${m.w !== undefined ? Math.round(m.w) : '--'} km/h</td>
+          <td class="p-2 font-semibold">${trend}</td>
+        </tr>`;
+      }).join('');
+
+      // Mise à jour visuelle sur la carte Leaflet
+      const activeVal = mode === 'temp' ? avgT : mode === 'precip' ? avgP : avgW;
+      const color = getColorForValue(mode, activeVal);
+
+      simCircle.setStyle({ color, fillColor: color, radius: 32000 + avgW * 550 });
+      simCircle.bindPopup(`<strong>${weatherState.city} (+${h}h)</strong><br>${avgT.toFixed(1)}°C | ${avgP.toFixed(1)}mm | ${Math.round(avgW)}km/h`);
+
+      // Mise à jour du bandeau défilant
+      document.getElementById('tickerText').textContent = dict.tickerMsg(
+        weatherState.city, timeStr, h, avgT.toFixed(1), avgP.toFixed(1), Math.round(avgW), reliability, weatherState.timestamp
+      );
+    }
+
+    function togglePlay() {
+      const btn = document.getElementById('playBtn');
+      const dict = i18n[currentLang];
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+        btn.innerHTML = `▶ <span>${dict.btnSimulate}</span>`;
+        return;
+      }
+      btn.innerHTML = `⏸ <span>${dict.btnPause}</span>`;
+      playTimer = setInterval(() => {
+        const slider = document.getElementById('timeSlider');
+        slider.value = (parseInt(slider.value, 10) + 1) % 73;
+        updateSimulation();
+      }, 480);
+    }
+
+    // Requête IA locale vers Ollama (multilingue)
+    async function askOllama() {
+      const dict = i18n[currentLang];
+      if (!weatherState) {
+        showToast(dict.msgLoadFirst);
+        return;
+      }
+      const model = document.getElementById('ollamaModel').value.trim() || 'llama3';
+      const out = document.getElementById('aiOutput');
+      out.textContent = dict.aiLoading;
+
+      const h = parseInt(document.getElementById('timeSlider').value, 10);
+      const hr = weatherState.data.hourly;
+      const langInstruction = currentLang === 'ar' ? 'Réponds entièrement en langue ARABE.' :
+                              currentLang === 'en' ? 'Answer entirely in ENGLISH.' :
+                              'Réponds entièrement en FRANÇAIS.';
+
+      const prompt = `Tu es un météorologue expert. ${langInstruction}
+Analyse ces données pour ${weatherState.city} (${weatherState.lat}, ${weatherState.lon}) à l'échéance +${h}h (${hr.time?.[h]}):
+- GEM: ${hr.temperature_2m_gem_seamless?.[h]}°C, pluie ${hr.precipitation_gem_seamless?.[h]}mm, vent ${hr.wind_speed_10m_gem_seamless?.[h]}km/h
+- ECMWF: ${hr.temperature_2m_ecmwf_ifs025?.[h]}°C, pluie ${hr.precipitation_ecmwf_ifs025?.[h]}mm, vent ${hr.wind_speed_10m_ecmwf_ifs025?.[h]}km/h
+- GFS: ${hr.temperature_2m_gfs_seamless?.[h]}°C, pluie ${hr.precipitation_gfs_seamless?.[h]}mm, vent ${hr.wind_speed_10m_gfs_seamless?.[h]}km/h
+Donne un bulletin météo clair : 1) tendance dominante, 2) fiabilité selon la convergence des modèles, 3) conseils pratiques en 5 lignes courtes.`;
+
+      try {
+        const res = await fetch('http://localhost:11434/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model, prompt, stream: false })
+        });
+        const json = await res.json();
+        out.textContent = json.response || "Réponse vide d'Ollama.";
+      } catch (err) {
+        out.textContent = dict.aiErr;
+      }
+    }
+
+    // Démarrage
+    window.onload = function () {
+      setZoomLevel(16);
+      initMap();
+      fetchWeatherData();
+    };
+  </script>
+</body>
+</html>
