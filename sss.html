@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sony Studio Pro — Capture Audio Stéréo & Vidéo</title>
+  <style>
+    :root {
+      --bg-main: #0b0f17;
+      --bg-panel: #131a26;
+      --bg-card: #1b2434;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --border: #283548;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --ui-scale: 1;
+    }
+
+    /* Thèmes de couleur */
+    body[data-theme="amber"] {
+      --bg-main: #120e0a;
+      --bg-panel: #1c1610;
+      --bg-card: #271f17;
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.16);
+      --border: #3d3022;
+    }
+
+    body[data-theme="emerald"] {
+      --bg-main: #081310;
+      --bg-panel: #0f1f1a;
+      --bg-card: #162c25;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.16);
+      --border: #234339;
+    }
+
+    body[data-theme="light"] {
+      --bg-main: #f1f5f9;
+      --bg-panel: #ffffff;
+      --bg-card: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.14);
+      --border: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: calc(15px * var(--ui-scale));
+      line-height: 1.45;
+      min-height: 100vh;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    /* En-tête Studio */
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.1em;
+    }
+
+    .brand-badge {
+      background: var(--accent);
+      color: #071018;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.75em;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .top-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    select, button, input[type="range"], input[type="text"] {
+      font-family: inherit;
+      font-size: 0.9em;
+    }
+
+    select, input[type="text"] {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+
+    button {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #071018;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover {
+      filter: brightness(1.08);
+    }
+
+    button.record-btn {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+
+    button.record-btn.recording {
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    }
+
+    /* Grille principale */
+    main.studio-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 16px;
+      padding: 16px;
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 980px) {
+      main.studio-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 1em;
+      color: var(--accent);
+    }
+
+    /* Zone Moniteur Vidéo */
+    .monitor-wrapper {
+      position: relative;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    video#previewVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform-origin: center center;
+      transition: transform 0.15s ease;
+    }
+
+    .grid-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+    }
+
+    .grid-overlay.active {
+      display: grid;
+    }
+
+    .grid-overlay div {
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .monitor-hud {
+      position: absolute;
+      top: 10px;
+      inset-inline: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      gap: 8px;
+    }
+
+    .hud-pill {
+      background: rgba(0, 0, 0, 0.65);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78em;
+      backdrop-filter: blur(4px);
+    }
+
+    .rec-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--danger);
+      margin-inline-end: 6px;
+    }
+
+    /* Cartes de réglages */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85em;
+      color: var(--text-muted);
+    }
+
+    .control-label span.val {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Vumètres Stéréo */
+    .meters {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .meter-line {
+      display: grid;
+      grid-template-columns: 24px 1fr;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8em;
+      font-weight: 700;
+    }
+
+    .meter-track {
+      height: 12px;
+      background: var(--bg-main);
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e 0%, #eab308 72%, #ef4444 95%);
+      transition: width 0.05s linear;
+    }
+
+    /* Liste des enregistrements & partage */
+    .recordings-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .rec-item {
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .rec-item video {
+      width: 100%;
+      max-height: 160px;
+      border-radius: 6px;
+      background: #000;
+    }
+
+    .status-msg {
+      font-size: 0.85em;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body data-theme="dark">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">SONY STUDIO</span>
+      <span id="t_appTitle">Studio Audio Stéréo & Caméra</span>
+    </div>
+
+    <div class="top-controls">
+      <!-- Langue -->
+      <select id="langSelect" aria-label="Language">
+        <option value="fr">Français</option>
+        <option value="en">English</option>
+        <option value="ar">العربية</option>
+      </select>
+
+      <!-- Thème / Couleur -->
+      <select id="themeSelect" aria-label="Theme">
+        <option value="dark">Cyan Studio</option>
+        <option value="amber">Ambre Chaud</option>
+        <option value="emerald">Émeraude</option>
+        <option value="light">Clair Jour</option>
+      </select>
+
+      <!-- Agrandir interface -->
+      <button id="zoomUiBtn" type="button" title="Zoom UI">A+ (100%)</button>
+    </div>
+  </header>
+
+  <main class="studio-grid">
+    <!-- Colonne Gauche : Moniteur Caméra Sony & Contrôles Vidéo -->
+    <section class="panel">
+      <div class="panel-title">
+        <span id="t_monitorTitle">Moniteur Caméra Sony & Flux Vidéo</span>
+        <span class="hud-pill" id="timerDisplay">00:00</span>
+      </div>
+
+      <div class="monitor-wrapper">
+        <video id="previewVideo" autoplay playsinline muted></video>
+        <div class="grid-overlay" id="ruleOfThirds">
+          <div></div><div></div><div></div>
+          <div></div><div></div><div></div>
+          <div></div><div></div><div></div>
+        </div>
+        <div class="monitor-hud">
+          <span class="hud-pill"><span class="rec-dot" id="recIndicator" style="opacity:0.35;"></span><span id="connStatus">Prêt</span></span>
+          <span class="hud-pill" id="zoomBadge">Zoom: 1.0x</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="btn-group">
+          <button id="startDevicesBtn" class="primary" type="button">Connecter Caméra / Micro</button>
+          <button id="recordBtn" class="record-btn" type="button" disabled>Enregistrer</button>
+          <button id="toggleGridBtn" type="button">Grille 3x3</button>
+          <button id="mirrorBtn" type="button">Miroir</button>
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span id="t_cameraSelect">Source Caméra (Sony / USB / Web)</span>
+          </div>
+          <select id="cameraSelect"></select>
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span id="t_imageZoom">Agrandissement Image / Loupe</span>
+            <span class="val" id="imageZoomVal">1.0x</span>
+          </div>
+          <input id="imageZoomRange" type="range" min="1" max="3" step="0.1" value="1" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span id="t_sonyLink">Protocole Connexion Sony (Wi-Fi / USB / IP)</span>
+          </div>
+          <div class="btn-group">
+            <input id="sonyIpInput" type="text" placeholder="Ex: http://192.168.122.1:8080/liveview" style="flex:1; min-width:180px;" />
+            <button id="connectSonyStreamBtn" type="button">Lier Flux Sony</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Colonne Droite : Studio Audio Stéréo, Captation Lointaine & Partage -->
+    <section class="panel">
+      <div class="panel-title">
+        <span id="t_audioTitle">Studio Audio Stéréo & Amélioration</span>
+        <span class="hud-pill" id="stereoModeBadge">Stéréo / DSP</span>
+      </div>
+
+      <!-- Vumètres Stéréo -->
+      <div class="card">
+        <div class="meters">
+          <div class="meter-line">
+            <span>L</span>
+            <div class="meter-track"><div class="meter-fill" id="meterL"></div></div>
+          </div>
+          <div class="meter-line">
+            <span>R</span>
+            <div class="meter-track"><div class="meter-fill" id="meterR"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Réglages Audio & Captation à distance -->
+      <div class="card">
+        <div class="control-row">
+          <div class="control-label">
+            <span id="t_micSelect">Microphone / Récepteur Sans Fil (Longue Portée)</span>
+          </div>
+          <select id="micSelect"></select>
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span id="t_gainLabel">Gain d'entrée Studio</span>
+            <span class="val" id="gainVal">1.2x</span>
+          </div>
+          <input id="gainRange" type="range" min="0" max="3" step="0.05" value="1.2" />
+        </div>
+
+        <div class="control
