@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sony Studio Pro — Capture Audio Stéréo & Vidéo</title>
+  <style>
+    :root {
+      --bg-main: #0b0f17;
+      --bg-panel: #131a26;
+      --bg-card: #1b2434;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --border: #283548;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --ui-scale: 1;
+    }
+
+    /* Thèmes de couleur */
+    body[data-theme="amber"] {
+      --bg-main: #120e0a;
+      --bg-panel: #1c1610;
+      --bg-card: #271f17;
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.16);
+      --border: #3d3022;
+    }
+
+    body[data-theme="emerald"] {
+      --bg-main: #081310;
+      --bg-panel: #0f1f1a;
+      --bg-card: #162c25;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.16);
+      --border: #234339;
+    }
+
+    body[data-theme="light"] {
+      --bg-main: #f1f5f9;
+      --bg-panel: #ffffff;
+      --bg-card: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.14);
+      --border: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: calc(15px * var(--ui-scale));
+      line-height: 1.45;
+      min-height: 100vh;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    /* En-tête Studio */
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.1em;
+    }
+
+    .brand-badge {
+      background: var(--accent);
+      color: #071018;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.75em;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .top-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    select, button, input[type="range"], input[type="text"] {
+      font-family: inherit;
+      font-size: 0.9em;
+    }
+
+    select, input[type="text"] {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+
+    button {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #071018;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover {
+      filter: brightness(1.08);
+    }
+
+    button.record-btn {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+
+    button.record-btn.recording {
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    }
+
+    /* Grille principale */
+    main.studio-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 16px;
+      padding: 16px;
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 980px) {
+      main.studio-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 1em;
+      color: var(--accent);
+    }
+
+    /* Zone Moniteur Vidéo */
+    .monitor-wrapper {
+      position: relative;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    video#previewVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform-origin: center center;
+      transition: transform 0.15s ease;
+    }
+
+    .grid-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+    }
+
+    .grid-overlay.active {
+      display: grid;
+    }
+
+    .grid-overlay div {
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .monitor-hud {
+      position: absolute;
+      top: 10px;
+      inset-inline: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      gap: 8px;
+    }
+
+    .hud-pill {
+      background: rgba(0, 0, 0, 0.65);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78em;
+      backdrop-filter: blur(4px);
+    }
+
+    .rec-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--danger);
+      margin-inline-end: 6px;
+    }
+
+    /* Cartes de réglages */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85em;
+      color: var(--text-muted);
+    }
+
+    .control-label span.val {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Vumètres Stéréo */
+    .meters {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .meter-line {
+      display: grid;
+      grid-template-columns: 24px 1fr;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8em;
+      font-weight: 700;
+    }
+
+    .meter-track {
+      height: 12px;
+      background: var(--bg-main);
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e 0%, #eab308 72%, #ef4444 95%);
+      transition: width 0.05s linear;
+    }
+
+    /* Liste des enregistrements & partage */
+    .recordings-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .rec-item {
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .rec-item video {
+      width: 100%;
+      max-height: 160px;
+      border-radius: 6px;
+      background: #000;
+    }
+
+    .status-msg {
+      font-size: 0.85em;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body data-theme="dark">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">SONY STUDIO</span>
+      <span id="t_appTitle">Studio Audio Stéréo & Caméra</span>
+    </div>
+
+    <div class="top-controls">
+      <!-- Langue -->
+      <select id="langSelect" aria-label="Language">
+        <option value="fr">Français</option>
+        <option value="en">English</option>
+        <option value="ar">العربية</option>
+      </select>
+
+      <!-- Thème / Couleur -->
+      <select id="themeSelect" aria-label="Theme">
+        <option value="dark">Cyan Studio</option>
+        <option value="amber">Ambre Chaud</option>
+        <option value="emerald">Émeraude</option>
+        <option value="light">Clair Jour</option>
+      </select>
+
+      <!-- Agrandir interface -->
+      <button id="zoomUiBtn" type="button" title="Zoom UI">A+ (100%)</button>
+    </div>
+  </header>
+
+  <main class="studio-grid">
+    <!-- Colonne Gauche : Moniteur Caméra Sony & Contrôles Vidéo -->
+    <section class="panel">
+      <div class="panel-title">
+        <span id="t_monitorTitle">Moniteur Caméra Sony & Flux Vidéo</span>
+        <span class="hud-pill" id="timerDisplay">00:00</span>
+      </div>
+
+      <div class="monitor-wrapper">
+        <video id="previewVideo" autoplay playsinline muted></video>
+        <div class="grid-overlay" id="ruleOfThirds">
+          <div></div><div></div><div></div>
+          <div></div><div></div><div></div>
+          <div></div><div></div><div></div>
+        </div>
+        <div class="monitor-hud">
+          <span class="hud-pill"><span class="rec-dot" id="recIndicator" style="opacity:0.35;"></span><span id="connStatus">Prêt</span></span>
+          <span class="hud-pill" id="zoomBadge">Zoom: 1.0x</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="btn-group">
+          <button id="startDevicesBtn" class="primary" type="button">Connecter Caméra / Micro</button>
+          <button id="recordBtn" class="record-btn" type="button" disabled>Enregistrer</button>
+          <button id="toggleGridBtn" type="button">Grille 3x3</button>
+          <button id="mirrorBtn" type="button">Miroir</button>
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span id="t_cameraSelect">Source Caméra (Sony / USB / Web)</span>
+          </div>
+          <select id="cameraSelect"></select>
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span id="t_imageZoom">Agrandissement Image / Loupe</span>
+            <span class="val" id="imageZoomVal">1.0x</span>
+          </div>
+          <input id="imageZoomRange" type="range" min="1" max="3" step="0.1" value="1" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span id="t_sonyLink">Protocole Connexion Sony (Wi-Fi / USB / IP)</span>
+          </div>
+          <div class="btn-group">
+            <input id="sonyIpInput" type="text" placeholder="Ex: http://192.168.122.1:8080/liveview" style="flex:1; min-width:180px;" />
+            <button id="connectSonyStreamBtn" type="button">Lier Flux Sony</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Colonne Droite : Studio Audio Stéréo, Captation Lointaine & Partage -->
+    <section class="panel">
+      <div class="panel-title">
+        <span id="t_audioTitle">Studio Audio Stéréo & Amélioration</span>
+        <span class="hud-pill" id="stereoModeBadge">Stéréo / DSP</span>
+      </div>
+
+      <!-- Vumètres Stéréo -->
+      <div class="card">
+        <div class="meters">
+          <div class="meter-line">
+            <span>L</span>
+            <div class="meter-track"><div class="meter-fill" id="meterL"></div></div>
+          </div>
+          <div class="meter-line">
+            <span>R</span>
+            <div class="meter-track"><div class="meter-fill" id="meterR"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Réglages Audio & Captation à distance -->
+      <div class="card">
+        <div class="control-row">
+          <div class="control-label">
+            <span id="t_micSelect">Microphone / Récepteur Sans Fil (Longue Portée)</span>
+          </div>
+          <select id="micSelect"></select>
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span id="t_gainLabel">Gain d'entrée Studio</span>
+            <span class="val" id="gainVal">1.2x</span>
+          </div>
+          <input id="gainRange" type="range" min="0" max="3" step="0.05" value="1.2" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span id="t_boostLabel">Clarté Voix & Captation à Distance (EQ / Présence)</span>
+            <span class="val" id="boostVal">+4 dB</span>
+          </div>
+          <input id="boostRange" type="range" min="-6" max="15" step="1" value="4" />
+        </div>
+
+        <div class="btn-group">
+          <button id="noiseGateBtn" type="button">Réduction Bruit : ON</button>
+          <button id="monitorAudioBtn" type="button">Écoute Casque : OFF</button>
+        </div>
+      </div>
+
+      <!-- Partage WhatsApp & Autres Applications -->
+      <div class="card">
+        <div class="panel-title" style="font-size:0.95em;">
+          <span id="t_shareTitle">Captures & Partage (WhatsApp / Apps)</span>
+        </div>
+
+        <div class="control-row">
+          <input id="shareCaption" type="text" placeholder="Message ou légende pour WhatsApp..." />
+        </div>
+
+        <div class="recordings-list" id="recordingsList">
+          <p class="status-msg" id="t_noRecordings">Aucun enregistrement pour le moment.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. DICTIONNAIRE MULTILINGUE (FR / EN / AR) + RTL / LTR
+    // =========================================================================
+    const I18N = {
+      fr: {
+        dir: "ltr",
+        appTitle: "Studio Audio Stéréo & Caméra",
+        monitorTitle: "Moniteur Caméra Sony & Flux Vidéo",
+        cameraSelect: "Source Caméra (Sony / USB / Web)",
+        imageZoom: "Agrandissement Image / Loupe",
+        sonyLink: "Protocole Connexion Sony (Wi-Fi / USB / IP)",
+        audioTitle: "Studio Audio Stéréo & Amélioration",
+        micSelect: "Microphone / Récepteur Sans Fil (Longue Portée)",
+        gainLabel: "Gain d'entrée Studio",
+        boostLabel: "Clarté Voix & Captation à Distance (EQ / Présence)",
+        shareTitle: "Captures & Partage (WhatsApp / Apps)",
+        noRecordings: "Aucun enregistrement pour le moment.",
+        startBtn: "Connecter Caméra / Micro",
+        recordStart: "Enregistrer",
+        recordStop: "Arrêter",
+        ready: "Prêt",
+        recording: "Enregistrement",
+        shareBtn: "Partager (WhatsApp)",
+        downloadBtn: "Télécharger"
+      },
+      en: {
+        dir: "ltr",
+        appTitle: "Stereo Audio & Camera Studio",
+        monitorTitle: "Sony Camera Monitor & Video Feed",
+        cameraSelect: "Camera Source (Sony / USB / Web)",
+        imageZoom: "Image Zoom / Focus Loupe",
+        sonyLink: "Sony Connection Protocol (Wi-Fi / USB / IP)",
+        audioTitle: "Stereo Audio Studio & Enhancement",
+        micSelect: "Microphone / Long-Range Wireless Receiver",
+        gainLabel: "Studio Input Gain",
+        boostLabel: "Voice Clarity & Distance Pickup (EQ / Presence)",
+        shareTitle: "Captures & Share (WhatsApp / Apps)",
+        noRecordings: "No recordings yet.",
+        startBtn: "Connect Camera / Mic",
+        recordStart: "Record",
+        recordStop: "Stop",
+        ready: "Ready",
+        recording: "Recording",
+        shareBtn: "Share (WhatsApp)",
+        downloadBtn: "Download"
+      },
+      ar: {
+        dir: "rtl",
+        appTitle: "استوديو الصوت المجسم والكاميرا",
+        monitorTitle: "شاشة مراقبة كاميرا سوني والفيديو",
+        cameraSelect: "مصدر الكاميرا (سوني / USB / ويب)",
+        imageZoom: "تكبير الصورة / عدسة التركيز",
+        sonyLink: "بروتوكول اتصال سوني (Wi-Fi / USB / IP)",
+        audioTitle: "استوديو الصوت وتحسين النقاء",
+        micSelect: "الميكروفون / مستقبل لاسلكي بعيد المدى",
+        gainLabel: "كسب الإدخال (Gain)",
+        boostLabel: "وضوح الصوت والالتقاط عن بُعد (EQ)",
+        shareTitle: "التسجيلات والمشاركة (واتساب / تطبيقات)",
+        noRecordings: "لا توجد تسجيلات بعد.",
+        startBtn: "ربط الكاميرا والميكروفون",
+        recordStart: "تسجيل",
+        recordStop: "إيقاف",
+        ready: "جاهز",
+        recording: "جارٍ التسجيل",
+        shareBtn: "مشاركة (واتساب)",
+        downloadBtn: "تنزيل"
+      }
+    };
+
+    const langSelect = document.getElementById("langSelect");
+    function applyLanguage(lang) {
+      const dict = I18N[lang] || I18N.fr;
+      document.documentElement.lang = lang;
+      document.documentElement.dir = dict.dir;
+
+      const mapIds = {
+        t_appTitle: "appTitle",
+        t_monitorTitle: "monitorTitle",
+        t_cameraSelect: "cameraSelect",
+        t_imageZoom: "imageZoom",
+        t_sonyLink: "sonyLink",
+        t_audioTitle: "audioTitle",
+        t_micSelect: "micSelect",
+        t_gainLabel: "gainLabel",
+        t_boostLabel: "boostLabel",
+        t_shareTitle: "shareTitle",
+        t_noRecordings: "noRecordings",
+        startDevicesBtn: "startBtn"
+      };
+
+      Object.entries(mapIds).forEach(([elId, key]) => {
+        const el = document.getElementById(elId);
+        if (el) el.textContent = dict[key];
+      });
+
+      document.getElementById("recordBtn").textContent = isRecording ? dict.recordStop : dict.recordStart;
+      document.getElementById("connStatus").textContent = isRecording ? dict.recording : dict.ready;
+    }
+
+    langSelect.addEventListener("change", (e) => applyLanguage(e.target.value));
+
+    // =========================================================================
+    // 2. THÈMES DE COULEUR & AGRANDISSEMENT INTERFACE
+    // =========================================================================
+    const themeSelect = document.getElementById("themeSelect");
+    themeSelect.addEventListener("change", (e) => {
+      document.body.setAttribute("data-theme", e.target.value);
+    });
+
+    let uiScale = 1.0;
+    const zoomUiBtn = document.getElementById("zoomUiBtn");
+    zoomUiBtn.addEventListener("click", () => {
+      uiScale = uiScale >= 1.3 ? 1.0 : Number((uiScale + 0.1).toFixed(1));
+      document.documentElement.style.setProperty("--ui-scale", uiScale);
+      zoomUiBtn.textContent = `A+ (${Math.round(uiScale * 100)}%)`;
+    });
+
+    // =========================================================================
+    // 3. MOTEUR AUDIO STÉRÉO, DSP & VUMÈTRES (WEB AUDIO API)
+    // =========================================================================
+    let audioCtx, micSource, gainNode, highPassFilter, presenceFilter, compressorNode;
+    let splitter, analyserL, analyserR, monitorGainNode, destStreamNode;
+    let noiseReductionEnabled = true;
+    let headphoneMonitorEnabled = false;
+
+    function setupAudioGraph(mediaStream) {
+      if (audioCtx) {
+        audioCtx.close();
+      }
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContextClass({ latencyHint: "interactive" });
+
+      micSource = audioCtx.createMediaStreamSource(mediaStream);
+
+      // Filtre passe-haut (réduction grondements / vent / bruit sourd)
+      highPassFilter = audioCtx.createBiquadFilter();
+      highPassFilter.type = "highpass";
+      highPassFilter.frequency.value = noiseReductionEnabled ? 110 : 20;
+
+      // Égalisation présence / captation à distance (boost 2.8 kHz)
+      presenceFilter = audioCtx.createBiquadFilter();
+      presenceFilter.type = "peaking";
+      presenceFilter.frequency.value = 2800;
+      presenceFilter.Q.value = 1.2;
+      presenceFilter.gain.value = parseFloat(document.getElementById("boostRange").value);
+
+      // Gain d'entrée
+      gainNode = audioCtx.createGain();
+      gainNode.gain.value = parseFloat(document.getElementById("gainRange").value);
+
+      // Compresseur dynamique (équilibre les voix proches et lointaines)
+      compressorNode = audioCtx.createDynamicsCompressor();
+      compressorNode.threshold.value = -20;
+      compressorNode.knee.value = 18;
+      compressorNode.ratio.value = 4;
+      compressorNode.attack.value = 0.005;
+      compressorNode.release.value = 0.15;
+
+      // Séparation Stéréo Gauche / Droite pour vumètres
+      splitter = audioCtx.createChannelSplitter(2);
+      analyserL = audioCtx.createAnalyser();
+      analyserR = audioCtx.createAnalyser();
+      analyserL.fftSize = 256;
+      analyserR.fftSize = 256;
+
+      // Sortie vers enregistrement mixé
+      destStreamNode = audioCtx.createMediaStreamDestination();
+
+      // Sortie casque / haut-parleur (désactivée par défaut pour éviter le larsen)
+      monitorGainNode = audioCtx.createGain();
+      monitorGainNode.gain.value = headphoneMonitorEnabled ? 0.8 : 0;
+
+      // Chaîne de traitement
+      micSource.connect(highPassFilter);
+      highPassFilter.connect(presenceFilter);
+      presenceFilter.connect(gainNode);
+      gainNode.connect(compressorNode);
+
+      compressorNode.connect(destStreamNode);
+      compressorNode.connect(monitorGainNode);
+      monitorGainNode.connect(audioCtx.destination);
+
+      compressorNode.connect(splitter);
+      splitter.connect(analyserL, 0);
+      splitter.connect(analyserR, 1 % Math.max(1, micSource.channelCount || 2));
+
+      drawStereoMeters();
+    }
+
+    function getRmsLevel(analyser) {
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteTimeDomainData(data);
+      let sum = 0;
+      for (let i = 0; i < data.length; i++) {
+        const norm = (data[i] - 128) / 128;
+        sum += norm * norm;
+      }
+      return Math.min(100, Math.round(Math.sqrt(sum / data.length) * 260));
+    }
+
+    function drawStereoMeters() {
+      if (!analyserL || !analyserR) return;
+      document.getElementById("meterL").style.width = `${getRmsLevel(analyserL)}%`;
+      document.getElementById("meterR").style.width = `${getRmsLevel(analyserR)}%`;
+      requestAnimationFrame(drawStereoMeters);
+    }
+
+    // Événements contrôles audio
+    document.getElementById("gainRange").addEventListener("input", (e) => {
+      const v = parseFloat(e.target.value);
+      document.getElementById("gainVal").textContent = `${v.toFixed(1)}x`;
+      if (gainNode && audioCtx) gainNode.gain.setTargetAtTime(v, audioCtx.currentTime, 0.02);
+    });
+
+    document.getElementById("boostRange").addEventListener("input", (e) => {
+      const v = parseFloat(e.target.value);
+      document.getElementById("boostVal").textContent = `${v >= 0 ? "+" : ""}${v} dB`;
+      if (presenceFilter && audioCtx) presenceFilter.gain.setTargetAtTime(v, audioCtx.currentTime, 0.02);
+    });
+
+    document.getElementById("noiseGateBtn").addEventListener("click", (e) => {
+      noiseReductionEnabled = !noiseReductionEnabled;
+      e.target.textContent = `Réduction Bruit : ${noiseReductionEnabled ? "ON" : "OFF"}`;
+      if (highPassFilter && audioCtx) {
+        highPassFilter.frequency.setTargetAtTime(noiseReductionEnabled ? 110 : 20, audioCtx.currentTime, 0.03);
+      }
+    });
+
+    document.getElementById("monitorAudioBtn").addEventListener("click", (e) => {
+      headphoneMonitorEnabled = !headphoneMonitorEnabled;
+      e.target.textContent = `Écoute Casque : ${headphoneMonitorEnabled ? "ON" : "OFF"}`;
+      if (monitorGainNode && audioCtx) {
+        monitorGainNode.gain.setTargetAtTime(headphoneMonitorEnabled ? 0.8 : 0, audioCtx.currentTime, 0.03);
+      }
+    });
+
+    // =========================================================================
+    // 4. CAMÉRA SONY / PÉRIPHÉRIQUES & ENREGISTREMENT
+    // =========================================================================
+    const previewVideo = document.getElementById("previewVideo");
+    const cameraSelect = document.getElementById("cameraSelect");
+    const micSelect = document.getElementById("micSelect");
+    let currentStream = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isRecording = false;
+    let timerInterval = null;
+    let secondsElapsed = 0;
+
+    async function refreshDeviceLists() {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const cams = devices.filter(d => d.kind === "videoinput");
+      const mics = devices.filter(d => d.kind === "audioinput");
+
+      cameraSelect.innerHTML = cams.map((c, idx) =>
+        `<option value="${c.deviceId}">${c.label || `Caméra / Sony UVC #${idx + 1}`}</option>`
+      ).join("") || `<option value="">Caméra par défaut</option>`;
+
+      micSelect.innerHTML = mics.map((m, idx) =>
+        `<option value="${m.deviceId}">${m.label || `Micro / Sans fil #${idx + 1}`}</option>`
+      ).join("") || `<option value="">Microphone par défaut</option>`;
+    }
+
+    async function connectDevices() {
+      try {
+        const videoDeviceId = cameraSelect.value;
+        const audioDeviceId = micSelect.value;
+
+        if (currentStream) {
+          currentStream.getTracks().forEach(t => t.stop());
+        }
+
+        const constraints = {
+          video: videoDeviceId
+            ? { deviceId: { exact: videoDeviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+            : { width: { ideal: 1920 }, height: { ideal: 1080 } },
+          audio: {
+            deviceId: audioDeviceId ? { exact: audioDeviceId } : undefined,
+            channelCount: { ideal: 2 },
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false
+          }
+        };
+
+        currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+        previewVideo.srcObject = currentStream;
+        setupAudioGraph(currentStream);
+        await refreshDeviceLists();
+
+        document.getElementById("recordBtn").disabled = false;
+        document.getElementById("connStatus").textContent = "Connecté";
+      } catch (err) {
+        alert("Impossible d'accéder à la caméra ou au micro : " + err.message);
+      }
+    }
+
+    document.getElementById("startDevicesBtn").addEventListener("click", connectDevices);
+    cameraSelect.addEventListener("change", connectDevices);
+    micSelect.addEventListener("change", connectDevices);
+
+    // Zoom image & grille & miroir
+    const imageZoomRange = document.getElementById("imageZoomRange");
+    let isMirrored = false;
+
+    function updateVideoTransform() {
+      const z = parseFloat(imageZoomRange.value);
+      document.getElementById("imageZoomVal").textContent = `${z.toFixed(1)}x`;
+      document.getElementById("zoomBadge").textContent = `Zoom: ${z.toFixed(1)}x`;
+      const scaleX = isMirrored ? -z : z;
+      previewVideo.style.transform = `scale(${scaleX}, ${z})`;
+    }
+
+    imageZoomRange.addEventListener("input", updateVideoTransform);
+    document.getElementById("mirrorBtn").addEventListener("click", () => {
+      isMirrored = !isMirrored;
+      updateVideoTransform();
+    });
+
+    document.getElementById("toggleGridBtn").addEventListener("click", () => {
+      document.getElementById("ruleOfThirds").classList.toggle("active");
+    });
+
+    // Connexion flux réseau Sony (ex. passerelle Wi-Fi / IP)
+    document.getElementById("connectSonyStreamBtn").addEventListener("click", () => {
+      const url = document.getElementById("sonyIpInput").value.trim();
+      if (!url) return;
+      if (currentStream) {
+        currentStream.getTracks().forEach(t => t.stop());
+      }
+      previewVideo.srcObject = null;
+      previewVideo.src = url;
+      previewVideo.play().catch(() => {
+        alert("Flux IP non lisible directement (vérifiez l'URL ou le CORS de la caméra Sony).");
+      });
+      document.getElementById("connStatus").textContent = "Flux Sony IP";
+    });
+
+    // Enregistrement vidéo + audio traité
+    const recordBtn = document.getElementById("recordBtn");
+    recordBtn.addEventListener("click", () => {
+      if (!isRecording) {
+        startRecording();
+      } else {
+        stopRecording();
+      }
+    });
+
+    function startRecording() {
+      if (!currentStream) return;
+      recordedChunks = [];
+
+      const combinedTracks = [
+        ...currentStream.getVideoTracks(),
+        ...(destStreamNode ? destStreamNode.stream.getAudioTracks() : currentStream.getAudioTracks())
+      ];
+      const recordStream = new MediaStream(combinedTracks);
+
+      const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus")
+        ? "video/webm;codecs=vp9,opus"
+        : "video/webm";
+
+      mediaRecorder = new MediaRecorder(recordStream, { mimeType });
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+      };
+      mediaRecorder.onstop = saveRecordingItem;
+      mediaRecorder.start();
+
+      isRecording = true;
+      secondsElapsed = 0;
+      document.getElementById("recIndicator").style.opacity = "1";
+      document.getElementById("connStatus").textContent = I18N[langSelect.value].recording;
+      recordBtn.classList.add("recording");
+      recordBtn.textContent = I18N[langSelect.value].recordStop;
+
+      timerInterval = setInterval(() => {
+        secondsElapsed++;
+        const mins = String(Math.floor(secondsElapsed / 60)).padStart(2, "0");
+        const secs = String(secondsElapsed % 60).padStart(2, "0");
+        document.getElementById("timerDisplay").textContent = `${mins}:${secs}`;
+      }, 1000);
+    }
+
+    function stopRecording() {
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        mediaRecorder.stop();
+      }
+      isRecording = false;
+      clearInterval(timerInterval);
+      document.getElementById("recIndicator").style.opacity = "0.35";
+      document.getElementById("connStatus").textContent = I18N[langSelect.value].ready;
+      recordBtn.classList.remove("recording");
+      recordBtn.textContent = I18N[langSelect.value].recordStart;
+    }
+
+    // =========================================================================
+    // 5. GESTION DES CAPTURES & PARTAGE WHATSAPP / APPLICATIONS
+    // =========================================================================
+    function saveRecordingItem() {
+      const blob = new Blob(recordedChunks, { type: "video/webm" });
+      const url = URL.createObjectURL(blob);
+      const fileName = `sony-studio-${Date.now()}.webm`;
+
+      const list = document.getElementById("recordingsList");
+      const emptyMsg = document.getElementById("t_noRecordings");
+      if (emptyMsg) emptyMsg.remove();
+
+      const item = document.createElement("div");
+      item.className = "rec-item";
+
+      const vid = document.createElement("video");
+      vid.src = url;
+      vid.controls = true;
+
+      const actions = document.createElement("div");
+      actions.className = "btn-group";
+
+      // Bouton Partage natif (WhatsApp / autres apps)
+      const shareBtn = document.createElement("button");
+      shareBtn.className = "primary";
+      shareBtn.type = "button";
+      shareBtn.textContent = I18N[langSelect.value].shareBtn;
+      shareBtn.addEventListener("click", async () => {
+        const caption = document.getElementById("shareCaption").value.trim();
+        const file = new File([blob], fileName, { type: "video/webm" });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              title: "Sony Studio Capture",
+              text: caption || "Capture Studio",
+              files: [file]
+            });
+          } catch (err) {
+            console.log("Partage annulé ou indisponible :", err);
+          }
+        } else {
+          // Secours : ouverture lien WhatsApp texte + téléchargement fichier
+          const waUrl = `https://wa.me/?text=${encodeURIComponent(caption || "Capture Studio")}`;
+          window.open(waUrl, "_blank", "noopener,noreferrer");
+        }
+      });
+
+      // Bouton Téléchargement
+      const dlLink = document.createElement("a");
+      dlLink.href = url;
+      dlLink.download = fileName;
+      const dlBtn = document.createElement("button");
+      dlBtn.type = "button";
+      dlBtn.textContent = I18N[langSelect.value].downloadBtn;
+      dlLink.appendChild(dlBtn);
+
+      actions.appendChild(shareBtn);
+      actions.appendChild(dlLink);
+      item.appendChild(vid);
+      item.appendChild(actions);
+      list.prepend(item);
+    }
+
+    // Initialisation des périphériques au chargement
+    if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+      refreshDeviceLists().catch(() => {});
+    }
+  </script>
+</body>
+</html>
