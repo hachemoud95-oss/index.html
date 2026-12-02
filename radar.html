@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ADAS NavLab - Cartographie & Télémétrie Radar Frontale/Arrière</title>
+    <!-- Chargement de Tailwind CSS pour la mise en page structurée et responsive -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Police Inter pour une lisibilité optimale façon Google Maps -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            user-select: none;
+        }
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Barre de défilement personnalisée discrète pour le panneau de télémétrie */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.4);
+            border-radius: 9999px;
+        }
+        /* Animation de pulsation pour les alertes critiques */
+        @keyframes pulse-danger {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        .animate-danger {
+            animation: pulse-danger 0.8s infinite;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col bg-slate-900 text-slate-100 transition-colors duration-300" id="app-body">
+
+    <!-- ==================== BARRE SUPÉRIEURE DE NAVIGATION (STYLE GOOGLE MAPS) ==================== -->
+    <header id="top-bar" class="z-20 flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 shadow-md bg-white text-slate-800 border-b border-slate-200 transition-colors duration-300">
+        
+        <!-- Logo & Titre Recherche -->
+        <div class="flex items-center gap-2.5">
+            <div class="flex items-center justify-center w-9 h-9 rounded-xl bg-blue-600 text-white shadow-sm">
+                <!-- Icône Radar / Navigation SVG -->
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L19 21l-7-4-7 4 7-19z"/>
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-1.5">
+                    <span class="font-bold text-sm sm:text-base tracking-tight">ADAS NavLab</span>
+                    <span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">R&D v2.4</span>
+                </div>
+                <p class="text-[11px] opacity-70 hidden sm:block">Fusion Capteurs & Cartographie Vectorielle</p>
+            </div>
+        </div>
+
+        <!-- Barre de recherche d'itinéraire & Instructions virage par virage -->
+        <div class="flex-1 max-w-xl mx-2 flex items-center gap-2">
+            <div id="nav-card" class="flex-1 flex items-center justify-between px-3 py-1.5 rounded-xl bg-emerald-600 text-white shadow-sm">
+                <div class="flex items-center gap-2.5">
+                    <!-- Flèche de direction dynamique -->
+                    <div class="p-1.5 bg-white/20 rounded-lg">
+                        <svg id="nav-arrow-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="text-xs font-medium opacity-90" id="nav-distance-step">Dans 450 m • Autoroute A1</div>
+                        <div class="text-sm font-bold leading-tight" id="nav-instruction">Maintenir la voie centrale — Corridor Radar Actif</div>
+                    </div>
+                </div>
+                <div class="hidden md:flex flex-col items-end text-right pl-3 border-l border-white/25">
+                    <span class="text-xs font-bold" id="nav-eta">14 min (12.4 km)</span>
+                    <span class="text-[10px] opacity-85">Arrivée 14:42</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contrôles Globaux : Thèmes Couleurs, Son & Panneau -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <!-- Sélecteur de Thème (Couleur change) -->
+            <div class="flex items-center rounded-xl p-1 bg-slate-100 border border-slate-200" id="theme-switcher">
+                <button onclick="setTheme('day')" id="btn-theme-day" title="Mode Jour (Google Maps)" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-all bg-white text-blue-600 shadow-sm">
+                    ☀️ Jour
+                </button>
+                <button onclick="setTheme('night')" id="btn-theme-night" title="Mode Nuit Navigation" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">
+                    🌙 Nuit
+                </button>
+                <button onclick="setTheme('radar')" id="btn-theme-radar" title="Mode Radar / Thermique Scientifique" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">
+                    📡 Radar
+                </button>
+            </div>
+
+            <!-- Bouton Activation Son & Synthèse Vocale -->
+            <button id="btn-audio" onclick="toggleAudio()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-all bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200" title="Activer/Désactiver les alertes sonores et vocales">
+                <span id="audio-icon">🔇</span>
+                <span class="hidden sm:inline" id="audio-label">Son OFF</span>
+            </button>
+
+            <!-- Bouton Basculer Panneau Télémétrie (Mobile/Tablette) -->
+            <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-xl bg-blue-600 text-white shadow-sm" title="Afficher/Masquer Télémétrie">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== ZONE PRINCIPALE : CARTE INTERACTIVE + PANNEAU TÉLÉMÉTRIE ==================== -->
+    <div class="relative flex-1 flex overflow-hidden">
+
+        <!-- Conteneur Canvas Carte Vectorielle & Radars -->
+        <main class="relative flex-1 h-full overflow-hidden" id="canvas-container">
+            <canvas id="radarMapCanvas" class="block w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+
+            <!-- Bandeau d'alerte critique flottant en haut de carte -->
+            <div id="critical-alert-banner" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-10 px-4 py-2.5 rounded-2xl bg-red-600/95 text-white shadow-xl border border-red-400 flex items-center gap-3 backdrop-blur-md animate-danger">
+                <span class="text-xl">⚠️</span>
+                <div>
+                    <div class="text-xs uppercase font-bold tracking-wider opacity-90">Alerte Collision Imminente</div>
+                    <div class="text-sm font-bold" id="critical-alert-text">Véhicule détecté à proximité !</div>
+                </div>
+            </div>
+
+            <!-- Indicateur de vitesse Ego & État des capteurs (Bas Gauche façon Google Maps) -->
+            <div id="speedometer-card" class="absolute bottom-5 left-4 z-10 flex items-center gap-3 p-3 rounded-2xl bg-white/95 text-slate-800 shadow-lg border border-slate-200 backdrop-blur-md transition-colors duration-300">
+                <div class="flex flex-col items-center justify-center w-14 h-14 rounded-full border-4 border-blue-600 bg-slate-50 text-slate-900">
+                    <span class="text-lg font-extrabold leading-none font-mono-tech" id="ego-speed-display">90</span>
+                    <span class="text-[9px] font-bold uppercase text-slate-500">km/h</span>
+                </div>
+                <div class="text-xs space-y-1">
+                    <div class="font-bold flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                        <span>Liaison Radars Active</span>
+                    </div>
+                    <div class="opacity-75 font-mono-tech text-[11px]" id="gps-coords">45.5017° N, 73.5673° O</div>
+                    <div class="flex items-center gap-2 pt-0.5">
+                        <span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-semibold">AV: 77 GHz</span>
+                        <span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-semibold">AR: 24 GHz</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contrôles de Zoom / Agrandir & Recentrer (Bas Droite façon Google Maps) -->
+            <div class="absolute bottom-5 right-4 z-10 flex flex-col gap-2">
+                <!-- Bouton Recentrer sur le véhicule Ego -->
+                <button onclick="resetCamera()" id="btn-recenter" title="Recentrer sur le véhicule" class="p-3 rounded-2xl bg-white text-slate-700 hover:text-blue-600 shadow-lg border border-slate-200 transition-all flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path stroke-linecap="round" d="M12 2v3m0 14v3M2 12h3m14 0h3"/>
+                    </svg>
+                </button>
+
+                <!-- Groupe Zoom + / - -->
+                <div id="zoom-controls" class="flex flex-col rounded-2xl bg-white text-slate-800 shadow-lg border border-slate-200 overflow-hidden">
+                    <button onclick="changeZoom(0.2)" title="Agrandir (Zoom +)" class="p-3 hover:bg-slate-100 active:bg-slate-200 border-b border-slate-200 font-bold text-lg leading-none transition-colors">
+                        +
+                    </button>
+                    <div class="px-2 py-1 text-[10px] font-mono-tech text-center font-semibold opacity-75" id="zoom-level-label">
+                        1.0x
+                    </div>
+                    <button onclick="changeZoom(-0.2)" title="Réduire (Zoom -)" class="p-3 hover:bg-slate-100 active:bg-slate-200 font-bold text-lg leading-none transition-colors">
+                        −
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- ==================== PANNEAU LATÉRAL DE RECHERCHE & TÉLÉMÉTRIE RADAR ==================== -->
+        <aside id="telemetry-sidebar" class="fixed lg:static inset-y-0 right-0 z-30 w-80 sm:w-96 transform translate-x-full lg:translate-x-0 transition-transform duration-300 flex flex-col bg-white text-slate-800 border-l border-slate-200 shadow-2xl lg:shadow-none">
+            
+            <!-- En-tête du panneau latéral -->
+            <div class="p-3.5 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <h2 class="font-bold text-sm uppercase tracking-wider text-blue-600">Télémétrie & Contrôle Radars</h2>
+                    <p class="text-[11px] opacity-70">Analyse temps réel des cibles frontales & arrière</p>
+                </div>
+                <button onclick="toggleSidebar()" class="lg:hidden p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+                    ✕
+                </button>
+            </div>
+
+            <!-- Contenu défilant du panneau -->
+            <div class="flex-1 overflow-y-auto p-3.5 space-y-4">
+
+                <!-- 1. Scénarios de Simulation & Contrôle Véhicule Ego -->
+                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-3" id="sim-panel">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wide opacity-80">Paramètres Simulation</span>
+                        <span class="text-[11px] font-mono-tech px-2 py-0.5 rounded-full bg-blue-100 text-blue-700" id="target-count-badge">4 cibles</span>
+                    </div>
+
+                    <!-- Vitesse véhicule Ego -->
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <span>Vitesse Véhicule Ego</span>
+                            <span class="font-mono-tech font-bold" id="ego-speed-val">90 km/h</span>
+                        </div>
+                        <input type="range" id="slider-ego-speed" min="30" max="150" value="90" oninput="updateEgoSpeed(this.value)" class="w-full accent-blue-600 cursor-pointer">
+                    </div>
+
+                    <!-- Portée des faisceaux radar -->
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <span>Portée Radars (AV / AR)</span>
+                            <span class="font-mono-tech font-bold" id="radar-range-val">120 m</span>
+                        </div>
+                        <input type="range" id="slider-radar-range" min="60" max="200" value="120" oninput="updateRadarRange(this.value)" class="w-full accent-blue-600 cursor-pointer">
+                    </div>
+
+                    <!-- Boutons d'événements de test pour chercheurs -->
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button onclick="triggerFrontBrakeScenario()" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition-all">
+                            🚨 Freinage Avant
+                        </button>
+                        <button onclick="triggerRearApproachScenario()" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-all">
+                            ⚡ Approche Arrière
+                        </button>
+                        <button onclick="spawnVehicle()" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition-all">
+                            + Ajouter Véhicule
+                        </button>
+                        <button onclick="resetTraffic()" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-200 hover:bg-slate-300 text-slate-800 transition-all">
+                            ↺ Réinitialiser
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Module Radar Frontal (LRR + MRR) -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 text-sky-600">
+                            <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+                            Radar Frontal Relié (FCW)
+                        </h3>
+                        <span class="text-[11px] font-mono-tech opacity-75" id="front-closest-dist">Min: -- m</span>
+                    </div>
+                    <div id="front-targets-list" class="space-y-2">
+                        <!-- Injecté dynamiquement par JS -->
+                    </div>
+                </div>
+
+                <!-- 3. Module Radar Arrière (SRR / BSD / RCW) -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 text-purple-600">
+                            <span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>
+                            Radar Arrière Relié (RCW)
+                        </h3>
+                        <span class="text-[11px] font-mono-tech opacity-75" id="rear-closest-dist">Min: -- m</span>
+                    </div>
+                    <div id="rear-targets-list" class="space-y-2">
+                        <!-- Injecté dynamiquement par JS -->
+                    </div>
+                </div>
+
+                <!-- 4. Journal de données & Export CSV pour recherche -->
+                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2" id="log-panel">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wide opacity-80">Acquisition Données</span>
+                        <button onclick="exportTelemetryCSV()" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors">
+                            ⬇ Exporter CSV
+                        </button>
+                    </div>
+                    <p class="text-[11px] opacity-75 leading-relaxed">
+                        Enregistre les vecteurs de position, azimut, vitesse relative et TTC (Time-To-Collision) des radars avant et arrière.
+                    </p>
+                </div>
+
+            </div>
+        </aside>
+    </div>
+
+    <!-- Notification Toast discrète (remplace alert()) -->
+    <div id="toast-message" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900/90 text-white text-xs font-semibold shadow-lg opacity-0 pointer-events-none transition-opacity duration-300">
+        Message
+    </div>
+
+    <!-- ==================== SCRIPT PRINCIPAL : MOTEUR CARTOGRAPHIQUE, RADAR & AUDIO ==================== -->
+    <script>
+        /**
+         * ARCHITECTURE DU SYSTÈME ADAS NAVLAB
+         * 1. Configuration des Thèmes (Jour Google Maps, Nuit Navigation, Radar Thermique)
+         * 2. Moteur Audio & Synthèse Vocale (Web Audio API + SpeechSynthesis en français)
+         * 3. Simulation Physique Multi-Voies & Détection Radar Frontale / Arrière
+         * 4. Rendu Vectoriel Haute Précision sur Canvas avec Zoom & Panoramique
+         * 5. Mise à jour Télémétrie Temps Réel & Export Scientifique CSV
+         */
+
+        // --- 1. THÈMES VISUELS ---
+        const THEMES = {
+            day: {
+                name: 'Jour',
+                bgMap: '#e5e3df',         // Fond carte Google Maps classique
+                landBlock: '#f2efe9',      // Blocs urbains / parcs
+                park: '#cbe6a3',           // Espaces verts
+                water: '#aadaff',          // Cours d'eau
+                roadAsphalt: '#ffffff',    // Route principale blanche/gris clair
+                roadBorder: '#cbd5e1',
+                laneDivider: '#94a3b8',
+                egoCar: '#2563eb',
+                frontBeam: 'rgba(14, 165, 233, 0.16)',
+                frontBeamStroke: 'rgba(14, 165, 233, 0.55)',
+                rearBeam: 'rgba(168, 85, 247, 0.16)',
+                rearBeamStroke: 'rgba(168, 85, 247, 0.55)',
+                uiHeader: 'bg-white text-slate-800 border-slate-200',
+                uiSidebar: 'bg-white text-slate-800 border-slate-200',
+                uiCard: 'bg-slate-50 border-slate-200 text-slate-800'
+            },
+            night: {
+                name: 'Nuit',
+                bgMap: '#17202a',         // Fond Google Maps Mode Nuit
+                landBlock: '#1c2833',
+                park: '#19342d',
+                water: '#15314b',
+                roadAsphalt: '#2c3e50',
+                roadBorder: '#475569',
+                laneDivider: '#64748b',
+                egoCar: '#38bdf8',
+                frontBeam: 'rgba(56, 189, 248, 0.18)',
+                frontBeamStroke: 'rgba(56, 189, 248, 0.65)',
+                rearBeam: 'rgba(192, 132, 252, 0.18)',
+                rearBeamStroke: 'rgba(192, 132, 252, 0.65)',
+                uiHeader: 'bg-slate-900 text-slate-100 border-slate-800',
+                uiSidebar: 'bg-slate-900 text-slate-100 border-slate-800',
+                uiCard: 'bg-slate-800/80 border-slate-700 text-slate-100'
+            },
+            radar: {
+                name: 'Radar',
+                bgMap: '#030712',         // Fond noir scientifique haute visibilité
+                landBlock: '#090d16',
+                park: '#061812',
+                water: '#061526',
+                roadAsphalt: '#0f172a',
+                roadBorder: '#06b6d4',
+                laneDivider: '#164e63',
+                egoCar: '#22d3ee',
+                frontBeam: 'rgba(16, 185, 129, 0.20)',
+                frontBeamStroke: 'rgba(16, 185, 129, 0.85)',
+                rearBeam: 'rgba(244, 63, 94, 0.20)',
+                rearBeamStroke: 'rgba(244, 63, 94, 0.85)',
+                uiHeader: 'bg-gray-950 text-cyan-300 border-cyan-900',
+                uiSidebar: 'bg-gray-950 text-cyan-200 border-cyan-900',
+                uiCard: 'bg-gray-900/90 border-cyan-900/60 text-cyan-100'
+            }
+        };
+
+        // --- 2. ÉTAT GLOBAL DE L'APPLICATION ---
+        const state = {
+            theme: 'day',
+            zoom: 1.0,              // Facteur d'agrandissement (0.5 à 2.4)
+            panX: 0,                // Décalage caméra X
+            panY: 0,                // Décalage caméra Y
+            isDragging: false,
+            lastMouseX: 0,
+            lastMouseY: 0,
+            egoSpeed: 90,           // km/h
+            egoLane: 1,             // Voies : 0 (Gauche), 1 (Centre), 2 (Droite)
+            roadOffset: 0,          // Défilement de la route
+            radarMaxRange: 120,     // Portée radar en mètres
+            radarSweepAngle: 0,     // Animation de balayage
+            audioEnabled: false,    // Son activé ou non
+            lastBeepTime: 0,
+            lastVoiceTime: 0,
+            vehicles: [],           // Liste des véhicules environnants
+            telemetryHistory: []    // Historique pour export CSV
+        };
+
+        // Constantes géométriques de simulation
+        const PIXELS_PER_METER = 4.2; // Échelle de base : 1 mètre = 4.2 pixels
+        const LANE_WIDTH_M = 3.7;     // Largeur standard d'une voie autoroutière (3.7m)
+        const NUM_LANES = 3;
+
+        // Références DOM
+        const canvas = document.getElementById('radarMapCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // --- 3. MOTEUR AUDIO & SYNTHÈSE VOCALE (WEB AUDIO API + SPEECH API) ---
+        let audioCtx = null;
+
+        function toggleAudio() {
+            state.audioEnabled = !state.audioEnabled;
+            const btn = document.getElementById('btn-audio');
+            const icon = document.getElementById('audio-icon');
+            const label = document.getElementById('audio-label');
+
+            if (state.audioEnabled) {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                icon.textContent = '🔊';
+                label.textContent = 'Son ON';
+                btn.classList.remove('bg-slate-100', 'text-slate-700', 'border-slate-300');
+                btn.classList.add('bg-emerald-600', 'text-white', 'border-emerald-500');
+                playRadarBeep(660, 0.08, 'sine');
+                speakAlert("Système sonore et alertes radar activés.");
+                showToast("Synthèse sonore et alertes vocales activées");
+            } else {
+                icon.textContent = '🔇';
+                label.textContent = 'Son OFF';
+                btn.classList.add('bg-slate-100', 'text-slate-700', 'border-slate-300');
+                btn.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-500');
+                showToast("Alertes sonores désactivées");
+            }
+        }
+
+        /**
+         * Génère un bip radar calibré (fréquence plus aiguë pour l'avant, plus grave pour l'arrière)
+         */
+        function playRadarBeep(freq = 800, duration = 0.07, type = 'triangle') {
+            if (!state.audioEnabled || !audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+                gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                // Ignorer si le contexte audio est bloqué
+            }
+        }
+
+        /**
+         * Annonce vocale en français via Web Speech API
+         */
+        function speakAlert(text) {
+            if (!state.audioEnabled || !('speechSynthesis' in window)) return;
+            const now = performance.now();
+            if (now - state.lastVoiceTime < 4500) return; // Éviter le chevauchement vocal
+            state.lastVoiceTime = now;
+
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'fr-FR';
+            utterance.rate = 1.1;
+            utterance.pitch = 1.05;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // --- 4. INITIALISATION & GESTION DU TRAFIC ---
+        function createVehicle(id, lane, distY, speedKmh, type = 'car') {
+            return {
+                id,
+                lane,           // 0, 1, 2
+                distY,          // Distance longitudinale par rapport au véhicule Ego en mètres (+ devant, - derrière)
+                speedKmh,       // Vitesse propre du véhicule en km/h
+                type,           // 'car', 'truck', 'sport'
+                lengthM: type === 'truck' ? 9.5 : 4.5,
+                widthM: type === 'truck' ? 2.4 : 1.9,
+                detectedBy: null, // 'FRONT', 'REAR', ou null
+                distanceM: 0,
+                azimuthDeg: 0,
+                relSpeedKmh: 0,
+                ttc: Infinity,
+                dangerLevel: 'SAFE' // 'SAFE', 'WARNING', 'CRITICAL'
+            };
+        }
+
+        function resetTraffic() {
+            state.vehicles = [
+                createVehicle('V-101', 1, 52, 85, 'car'),    // Devant même voie
+                createVehicle('V-102', 0, 88, 102, 'sport'), // Devant voie gauche
+                createVehicle('V-103', 2, 36, 78, 'truck'),  // Devant voie droite
+                createVehicle('V-201', 1, -42, 95, 'car'),   // Derrière même voie
+                createVehicle('V-202', 0, -68, 112, 'sport') // Derrière voie gauche en approche
+            ];
+            showToast("Trafic standard réinitialisé");
+        }
+
+        function spawnVehicle() {
+            const id = 'V-' + Math.floor(300 + Math.random() * 699);
+            const lane = Math.floor(Math.random() * NUM_LANES);
+            const isFront = Math.random() > 0.45;
+            const distY = isFront ? (35 + Math.random() * 85) : -(30 + Math.random() * 80);
+            const speedKmh = isFront ? (state.egoSpeed - 15 + Math.random() * 25) : (state.egoSpeed + 5 + Math.random() * 25);
+            const types = ['car', 'car', 'truck', 'sport'];
+            const type = types[Math.floor(Math.random() * types.length)];
+
+            state.vehicles.push(createVehicle(id, lane, distY, Math.round(speedKmh), type));
+            showToast(`Véhicule ${id} ajouté (${isFront ? 'Avant' : 'Arrière'})`);
+        }
+
+        function triggerFrontBrakeScenario() {
+            // Place ou force un véhicule devant sur la même voie à freiner brusquement
+            let frontTarget = state.vehicles.find(v => v.lane === state.egoLane && v.distY > 0 && v.distY < 90);
+            if (!frontTarget) {
+                frontTarget = createVehicle('V-URG-AV', state.egoLane, 42, state.egoSpeed - 38, 'car');
+                state.vehicles.push(frontTarget);
+            } else {
+                frontTarget.distY = Math.min(frontTarget.distY, 38);
+                frontTarget.speedKmh = Math.max(20, state.egoSpeed - 42);
+            }
+            showToast("Simulation : Freinage d'urgence détecté à l'avant !");
+        }
+
+        function triggerRearApproachScenario() {
+            // Simule un véhicule arrivant très vite par l'arrière
+            let rearTarget = state.vehicles.find(v => v.lane === state.egoLane && v.distY < 0 && v.distY > -90);
+            if (!rearTarget) {
+                rearTarget = createVehicle('V-URG-AR', state.egoLane, -48, state.egoSpeed + 45, 'sport');
+                state.vehicles.push(rearTarget);
+            } else {
+                rearTarget.distY = Math.max(rearTarget.distY, -45);
+                rearTarget.speedKmh = state.egoSpeed + 48;
+            }
+            showToast("Simulation : Approche rapide détectée par le radar arrière !");
+        }
+
+        // --- 5. MISE À JOUR PHYSIQUE & CALCULS RADAR ---
+        function updateSimulation(dt) {
+            // Défilement de la route selon la vitesse du véhicule Ego
+            const egoSpeedMs = state.egoSpeed / 3.6;
+            state.roadOffset = (state.roadOffset + egoSpeedMs * dt) % 40;
+            state.radarSweepAngle = (state.radarSweepAngle + dt * 2.4) % (Math.PI * 2);
+
+            // Mise à jour des coordonnées GPS simulées
+            const lat = (45.5017 + (performance.now() * 0.0000008)).toFixed(4);
+            document.getElementById('gps-coords').textContent = `${lat}° N, 73.5673° O`;
+
+            let closestFront = Infinity;
+            let closestRear = Infinity;
+            let criticalAlertMsg = null;
+
+            // Paramètres des cônes radar
+            const frontConeHalfAngle = 32; // degrés (+/- 32° = 64° ouverture totale)
+            const rearConeHalfAngle = 42;  // degrés (+/- 42° = 84° couverture arrière + angles morts)
+
+            state.vehicles.forEach(v => {
+                // Déplacement relatif : (Vitesse cible - Vitesse Ego) en m/s
+                const relSpeedMs = (v.speedKmh - state.egoSpeed) / 3.6;
+                v.distY += relSpeedMs * dt;
+                v.relSpeedKmh = Math.round(v.speedKmh - state.egoSpeed);
+
+                // Recyclage fluide si le véhicule sort très loin du champ
+                if (v.distY > 240) {
+                    v.distY = -160 - Math.random() * 40;
+                    v.speedKmh = state.egoSpeed + 10 + Math.random() * 15;
+                } else if (v.distY < -240) {
+                    v.distY = 160 + Math.random() * 40;
+                    v.speedKmh = Math.max(40, state.egoSpeed - 15 + Math.random() * 20);
+                }
+
+                // Coordonnées latérales relatives en mètres
+                const lateralOffsetM = (v.lane - state.egoLane) * LANE_WIDTH_M;
+                // Distance bord à bord approximative
+                const longitudinalGapM = v.distY > 0
+                    ? Math.max(0.5, v.distY - (v.lengthM / 2 + 2.2))
+                    : Math.min(-0.5, v.distY + (v.lengthM / 2 + 2.2));
+
+                const radialDistM = Math.hypot(lateralOffsetM, longitudinalGapM);
+                v.distanceM = radialDistM;
+
+                // Angle d'azimut en degrés par rapport à l'axe avant ou arrière
+                const angleRad = Math.atan2(lateralOffsetM, Math.abs(longitudinalGapM));
+                v.azimuthDeg = Math.round((angleRad * 180) / Math.PI);
+
+                // Détection Radar Frontal vs Radar Arrière
+                v.detectedBy = null;
+                v.dangerLevel = 'SAFE';
+                v.ttc = Infinity;
+
+                if (longitudinalGapM > 0 && radialDistM <= state.radarMaxRange && Math.abs(v.azimuthDeg) <= frontConeHalfAngle) {
+                    v.detectedBy = 'FRONT';
+                    if (radialDistM < closestFront) closestFront = radialDistM;
+
+                    // Calcul Time-To-Collision (TTC) si on se rapproche (relSpeedMs < 0)
+                    if (relSpeedMs < -0.5) {
+                        v.ttc = radialDistM / Math.abs(relSpeedMs);
+                    }
+
+                    // Évaluation du niveau de risque frontal
+                    if ((radialDistM < 22 && v.lane === state.egoLane) || v.ttc < 2.2) {
+                        v.dangerLevel = 'CRITICAL';
+                        criticalAlertMsg = `FREINAGE AVANT : ${v.id} à ${radialDistM.toFixed(1)} m (TTC ${isFinite(v.ttc) ? v.ttc.toFixed(1) + 's' : 'Imminent'})`;
+                    } else if (radialDistM < 45 || v.ttc < 4.5) {
+                        v.dangerLevel = 'WARNING';
+                    }
+
+                } else if (longitudinalGapM < 0 && radialDistM <= state.radarMaxRange && Math.abs(v.azimuthDeg) <= rearConeHalfAngle) {
+                    v.detectedBy = 'REAR';
+                    if (radialDistM < closestRear) closestRear = radialDistM;
+
+                    // Calcul TTC arrière si le véhicule derrière va plus vite que Ego (relSpeedMs > 0)
+                    if (relSpeedMs > 0.5) {
+                        v.ttc = radialDistM / relSpeedMs;
+                    }
+
+                    // Évaluation du niveau de risque arrière
+                    if ((radialDistM < 20 && v.lane === state.egoLane) || v.ttc < 2.2) {
+                        v.dangerLevel = 'CRITICAL';
+                        criticalAlertMsg = `APPROCHE ARRIÈRE : ${v.id} à ${radialDistM.toFixed(1)} m (+${v.relSpeedKmh} km/h)`;
+                    } else if (radialDistM < 42 || v.ttc < 4.5) {
+                        v.dangerLevel = 'WARNING';
+                    }
+                }
+            });
+
+            // Gestion de la bannière d'alerte critique et des bips audio
+            const banner = document.getElementById('critical-alert-banner');
+            const bannerText = document.getElementById('critical-alert-text');
+            if (criticalAlertMsg) {
+                banner.classList.remove('hidden');
+                bannerText.textContent = criticalAlertMsg;
+            } else {
+                banner.classList.add('hidden');
+            }
+
+            handleAudioAlerts(closestFront, closestRear, criticalAlertMsg);
+        }
+
+        /**
+         * Cadence les bips radar selon la proximité des cibles avant et arrière
+         */
+        function handleAudioAlerts(closestFront, closestRear, criticalAlertMsg) {
+            if (!state.audioEnabled) return;
+            const now = performance.now();
+            const minDist = Math.min(closestFront, closestRear);
+
+            if (minDist < 55) {
+                // Plus le véhicule est proche, plus l'intervalle entre les bips est court (140ms à 900ms)
+                const interval = Math.max(140, Math.min(900, minDist * 14));
+                if (now - state.lastBeepTime >= interval) {
+                    state.lastBeepTime = now;
+                    // Tonalité distincte : 980Hz pour radar avant, 620Hz pour radar arrière
+                    const isFrontCloser = closestFront <= closestRear;
+                    const freq = isFrontCloser ? (minDist < 22 ? 1150 : 880) : (minDist < 22 ? 720 : 540);
+                    playRadarBeep(freq, 0.065, isFrontCloser ? 'sine' : 'triangle');
+                }
+            }
+
+            if (criticalAlertMsg) {
+                if (closestFront <= closestRear) {
+                    speakAlert("Attention, véhicule très proche à l'avant.");
+                } else {
+                    speakAlert("Attention, véhicule en approche rapide à l'arrière.");
+                }
+            }
+        }
+
+        // --- 6. RENDU GRAPHIQUE SUR CANVAS (CARTE + RADARS + LIAISONS) ---
+        function resizeCanvas() {
+            const container = document.getElementById('canvas-container');
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = container.clientWidth * dpr;
+            canvas.height = container.clientHeight * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function drawScene() {
+            const theme = THEMES[state.theme];
+            const width = canvas.clientWidth;
+            const height = canvas.clientHeight;
+
+            // 1. Fond cartographique
+            ctx.fillStyle = theme.bgMap;
+            ctx.fillRect(0, 0, width, height);
+
+            ctx.save();
+            // Application du centrage, panoramique et facteur d'agrandissement (Zoom)
+            const centerX = width / 2 + state.panX;
+            const centerY = height / 2 + state.panY;
+            ctx.translate(centerX, centerY);
+            ctx.scale(state.zoom, state.zoom);
+
+            const ppm = PIXELS_PER_METER;
+            const roadTotalWidthPx = NUM_LANES * LANE_WIDTH_M * ppm;
+            const roadLeft = -roadTotalWidthPx / 2;
+
+            // 2. Décor cartographique style Google Maps (blocs urbains, parcs, grille)
+            drawMapContext(theme, width / state.zoom, height / state.zoom, roadTotalWidthPx);
+
+            // 3. Chaussée multi-voies
+            ctx.fillStyle = theme.roadAsphalt;
+            ctx.fillRect(roadLeft, -2000, roadTotalWidthPx, 4000);
+
+            // Bordures extérieures de l'autoroute
+            ctx.strokeStyle = theme.roadBorder;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(roadLeft, -2000);
+            ctx.lineTo(roadLeft, 2000);
+            ctx.moveTo(roadLeft + roadTotalWidthPx, -2000);
+            ctx.lineTo(roadLeft + roadTotalWidthPx, 2000);
+            ctx.stroke();
+
+            // Lignes de séparation de voies animées
+            ctx.strokeStyle = theme.laneDivider;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([18, 22]);
+            ctx.lineDashOffset = -state.roadOffset * ppm;
+
+            for (let i = 1; i < NUM_LANES; i++) {
+                const laneX = roadLeft + i * LANE_WIDTH_M * ppm;
+                ctx.beginPath();
+                ctx.moveTo(laneX, -2000);
+                ctx.lineTo(laneX, 2000);
+                ctx.stroke();
+            }
+            ctx.setLineDash([]);
+
+            // Position X du véhicule Ego selon sa voie
+            const egoX = (state.egoLane - 1) * LANE_WIDTH_M * ppm;
+            const egoY = 0;
+
+            // 4. Cercles de distance métrique autour du véhicule Ego (Grille scientifique)
+            drawRangeRings(egoX, egoY, ppm, theme);
+
+            // 5. Faisceaux des Radars Frontaux et Arrière
+            drawRadarBeams(egoX, egoY, ppm, theme);
+
+            // 6. Véhicules détectés & Liaisons télémétriques
+            state.vehicles.forEach(v => {
+                drawTargetVehicle(v, egoX, egoY, ppm, theme);
+            });
+
+            // 7. Véhicule Ego (Au centre de référence)
+            drawEgoVehicle(egoX, egoY, ppm, theme);
+
+            ctx.restore();
+        }
+
+        function drawMapContext(theme, viewW, viewH, roadW) {
+            const offset = (state.roadOffset * PIXELS_PER_METER * 5) % 400;
+            // Blocs urbains et parcs à gauche et à droite de l'axe routier
+            for (let y = -1200; y <= 1200; y += 200) {
+                const blockY = y + offset;
+                // Parc à gauche
+                ctx.fillStyle = (Math.abs(y) % 400 === 0) ? theme.park : theme.landBlock;
+                ctx.beginPath();
+                ctx.roundRect(-roadW / 2 - 260, blockY, 220, 160, 14);
+                ctx.fill();
+
+                // Fleuve / Bassin ou bloc urbain à droite
+                ctx.fillStyle = (Math.abs(y) % 600 === 0) ? theme.water : theme.landBlock;
+                ctx.beginPath();
+                ctx.roundRect(roadW / 2 + 40, blockY + 30, 240, 150, 14);
+                ctx.fill();
+            }
+        }
+
+        function drawRangeRings(egoX, egoY, ppm, theme) {
+            const rings = [25, 50, 100, 150];
+            ctx.strokeStyle = state.theme === 'radar' ? 'rgba(34, 211, 238, 0.22)' : 'rgba(100, 116, 139, 0.22)';
+            ctx.fillStyle = state.theme === 'radar' ? 'rgba(34, 211, 238, 0.65)' : 'rgba(100, 116, 139, 0.65)';
+            ctx.lineWidth = 1;
+            ctx.font = '10px "JetBrains Mono", monospace';
+
+            rings.forEach(distM => {
+                if (distM <= state.radarMaxRange + 20) {
+                    const r = distM * ppm;
+                    ctx.beginPath();
+                    ctx.arc(egoX, egoY, r, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.fillText(`${distM}m`, egoX + 6, egoY - r + 12);
+                }
+            });
+        }
+
+        function drawRadarBeams(egoX, egoY, ppm, theme) {
+            const maxR = state.radarMaxRange * ppm;
+
+            // --- FAISCEAU RADAR FRONTAL (Longue & Moyenne portée) ---
+            const frontHalfRad = (32 * Math.PI) / 180;
+            const frontStart = -Math.PI / 2 - frontHalfRad;
+            const frontEnd = -Math.PI / 2 + frontHalfRad;
+
+            const gradFront = ctx.createRadialGradient(egoX, egoY - 10, 5, egoX, egoY - 10, maxR);
+            gradFront.addColorStop(0, theme.frontBeamStroke);
+            gradFront.addColorStop(1, 'rgba(14, 165, 233, 0.02)');
+
+            ctx.fillStyle = gradFront;
+            ctx.beginPath();
+            ctx.moveTo(egoX, egoY - 10);
+            ctx.arc(egoX, egoY - 10, maxR, frontStart, frontEnd);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = theme.frontBeamStroke;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Onde de balayage dynamique avant
+            const sweepFrontAngle = -Math.PI / 2 + Math.sin(state.radarSweepAngle) * frontHalfRad;
+            ctx.beginPath();
+            ctx.moveTo(egoX, egoY - 10);
+            ctx.lineTo(egoX + Math.cos(sweepFrontAngle) * maxR, egoY - 10 + Math.sin(sweepFrontAngle) * maxR);
+            ctx.stroke();
+
+            // --- FAISCEAU RADAR ARRIÈRE (Surveillance arrière & angles morts) ---
+            const rearHalfRad = (42 * Math.PI) / 180;
+            const rearStart = Math.PI / 2 - rearHalfRad;
+            const rearEnd = Math.PI / 2 + rearHalfRad;
+
+            const gradRear = ctx.createRadialGradient(egoX, egoY + 10, 5, egoX, egoY + 10, maxR);
+            gradRear.addColorStop(0, theme.rearBeamStroke);
+            gradRear.addColorStop(1, 'rgba(168, 85, 247, 0.02)');
+
+            ctx.fillStyle = gradRear;
+            ctx.beginPath();
+            ctx.moveTo(egoX, egoY + 10);
+            ctx.arc(egoX, egoY + 10, maxR, rearStart, rearEnd);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = theme.rearBeamStroke;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Onde de balayage dynamique arrière
+            const sweepRearAngle = Math.PI / 2 - Math.sin(state.radarSweepAngle) * rearHalfRad;
+            ctx.beginPath();
+            ctx.moveTo(egoX, egoY + 10);
+            ctx.lineTo(egoX + Math.cos(sweepRearAngle) * maxR, egoY + 10 + Math.sin(sweepRearAngle) * maxR);
+            ctx.stroke();
+        }
+
+        function drawTargetVehicle(v, egoX, egoY, ppm, theme) {
+            const vx = (v.lane - 1) * LANE_WIDTH_M * ppm;
+            const vy = egoY - v.distY * ppm; // Y négatif = vers le haut de l'écran (avant)
+            const vw = v.widthM * ppm;
+            const vh = v.lengthM * ppm;
+
+            // Couleur selon détection et danger
+            let statusColor = '#64748b'; // Non détecté / hors portée
+            if (v.detectedBy) {
+                if (v.dangerLevel === 'CRITICAL') statusColor = '#ef4444';
+                else if (v.dangerLevel === 'WARNING') statusColor = '#f59e0b';
+                else statusColor = v.detectedBy === 'FRONT' ? '#10b981' : '#a855f7';
+            }
+
+            // 1. LIAISON VISUELLE DIRECTE ENTRE LE CAPTEUR RADAR ET LE VÉHICULE DÉTECTÉ
+            if (v.detectedBy) {
+                const sensorY = v.detectedBy === 'FRONT' ? egoY - 10 : egoY + 10;
+                ctx.save();
+                ctx.strokeStyle = statusColor;
+                ctx.lineWidth = v.dangerLevel === 'CRITICAL' ? 2.5 : 1.5;
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                ctx.moveTo(egoX, sensorY);
+                ctx.lineTo(vx, vy);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 2. Carrosserie du véhicule cible
+            ctx.fillStyle = v.type === 'truck' ? '#475569' : '#334155';
+            ctx.beginPath();
+            ctx.roundRect(vx - vw / 2, vy - vh / 2, vw, vh, 4);
+            ctx.fill();
+
+            // Pare-brise stylisé
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(vx - vw * 0.36, vy - vh * 0.25, vw * 0.72, vh * 0.22);
+
+            // 3. Boîte englobante (Bounding Box ADAS) si détecté par le radar
+            if (v.detectedBy) {
+                ctx.strokeStyle = statusColor;
+                ctx.lineWidth = 2.2;
+                ctx.strokeRect(vx - vw / 2 - 3, vy - vh / 2 - 3, vw + 6, vh + 6);
+
+                // Étiquette télémétrique flottante à côté du véhicule
+                const labelX = vx + vw / 2 + 8;
+                const labelY = vy - 6;
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+                ctx.beginPath();
+                ctx.roundRect(labelX - 4, labelY - 10, 68, 28, 5);
+                ctx.fill();
+
+                ctx.fillStyle = statusColor;
+                ctx.font = 'bold 10px "JetBrains Mono", monospace';
+                ctx.fillText(`${v.id} [${v.detectedBy === 'FRONT' ? 'AV' : 'AR'}]`, labelX, labelY);
+
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = '9px "JetBrains Mono", monospace';
+                ctx.fillText(`${v.distanceM.toFixed(0)}m | ${v.relSpeedKmh >= 0 ? '+' : ''}${v.relSpeedKmh}km/h`, labelX, labelY + 12);
+            }
+        }
+
+        function drawEgoVehicle(egoX, egoY, ppm, theme) {
+            const vw = 2.0 * ppm;
+            const vh = 4.6 * ppm;
+
+            // Halo GPS style Google Maps Navigation
+            ctx.fillStyle = 'rgba(37, 99, 235, 0.18)';
+            ctx.beginPath();
+            ctx.arc(egoX, egoY, vh * 0.9, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Châssis véhicule Ego
+            ctx.fillStyle = theme.egoCar;
+            ctx.beginPath();
+            ctx.roundRect(egoX - vw / 2, egoY - vh / 2, vw, vh, 5);
+            ctx.fill();
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+
+            // Pare-brise & Toit
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.roundRect(egoX - vw * 0.36, egoY - vh * 0.24, vw * 0.72, vh * 0.38, 3);
+            ctx.fill();
+
+            // Points lumineux des capteurs Radar Avant et Arrière
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(egoX, egoY - vh / 2, 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#c084fc';
+            ctx.beginPath();
+            ctx.arc(egoX, egoY + vh / 2, 3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // --- 7. MISE À JOUR DE L'INTERFACE DE TÉLÉMÉTRIE ---
+        let lastUiUpdate = 0;
+        function updateTelemetryUI(timestamp) {
+            if (timestamp - lastUiUpdate < 120) return; // Rafraîchissement fluide à ~8 Hz pour le DOM
+            lastUiUpdate = timestamp;
+
+            const frontTargets = state.vehicles
+                .filter(v => v.detectedBy === 'FRONT')
+                .sort((a, b) => a.distanceM - b.distanceM);
+
+            const rearTargets = state.vehicles
+                .filter(v => v.detectedBy === 'REAR')
+                .sort((a, b) => a.distanceM - b.distanceM);
+
+            document.getElementById('target-count-badge').textContent = `${frontTargets.length + rearTargets.length} cibles`;
+            document.getElementById('front-closest-dist').textContent = frontTargets.length ? `Min: ${frontTargets[0].distanceM.toFixed(1)} m` : 'Min: -- m';
+            document.getElementById('rear-closest-dist').textContent = rearTargets.length ? `Min: ${rearTargets[0].distanceM.toFixed(1)} m` : 'Min: -- m';
+
+            renderTargetCards('front-targets-list', frontTargets, 'Aucune cible dans le cône frontal');
+            renderTargetCards('rear-targets-list', rearTargets, 'Aucune cible dans le cône arrière');
+
+            // Enregistrement périodique pour l'export CSV scientifique
+            if (state.telemetryHistory.length < 2000) {
+                const nowIso = new Date().toISOString();
+                [...frontTargets, ...rearTargets].forEach(t => {
+                    state.telemetryHistory.push({
+                        timestamp: nowIso,
+                        capteur: t.detectedBy,
+                        cible_id: t.id,
+                        distance_m: t.distanceM.toFixed(2),
+                        vitesse_rel_kmh: t.relSpeedKmh,
+                        azimut_deg: t.azimuthDeg,
+                        ttc_sec: isFinite(t.ttc) ? t.ttc.toFixed(2) : 'INF',
+                        niveau_alerte: t.dangerLevel
+                    });
+                });
+            }
+        }
+
+        function renderTargetCards(containerId, targets, emptyMsg) {
+            const container = document.getElementById(containerId);
+            if (targets.length === 0) {
+                container.innerHTML = `<div class="text-xs opacity-60 italic p-2.5 rounded-xl border border-dashed border-slate-400/40 text-center">${emptyMsg}</div>`;
+                return;
+            }
+
+            container.innerHTML = targets.map(t => {
+                let badgeClass = 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30';
+                let statusText = 'SÛR';
+                if (t.dangerLevel === 'CRITICAL') {
+                    badgeClass = 'bg-red-500/20 text-red-500 border-red-500/50 font-bold';
+                    statusText = 'CRITIQUE';
+                } else if (t.dangerLevel === 'WARNING') {
+                    badgeClass = 'bg-amber-500/20 text-amber-500 border-amber-500/40 font-semibold';
+                    statusText = 'VIGILANCE';
+                }
+
+                const ttcDisplay = isFinite(t.ttc) ? `${t.ttc.toFixed(1)} s` : '—';
+
+                return `
+                    <div class="p-2.5 rounded-xl border ${badgeClass} transition-all">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="font-mono-tech font-bold text-xs">${t.id} • Voie ${t.lane + 1}</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded uppercase tracking-wider border border-current">${statusText}</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1 text-[11px] font-mono-tech">
+                            <div>
+                                <span class="opacity-70 block text-[9px]">DISTANCE</span>
+                                <strong>${t.distanceM.toFixed(1)} m</strong>
+                            </div>
+                            <div>
+                                <span class="opacity-70 block text-[9px]">V. RELATIVE</span>
+                                <strong>${t.relSpeedKmh >= 0 ? '+' : ''}${t.relSpeedKmh} km/h</strong>
+                            </div>
+                            <div>
+                                <span class="opacity-70 block text-[9px]">AZIMUT / TTC</span>
+                                <strong>${t.azimuthDeg}° / ${ttcDisplay}</strong>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- 8. CONTRÔLES INTERACTIFS (ZOOM, THÈMES, CLAVIER, SOURIS/TACTILE) ---
+        function setTheme(themeKey) {
+            state.theme = themeKey;
+            const theme = THEMES[themeKey];
+
+            // Mise à jour des classes des conteneurs UI
+            const header = document.getElementById('top-bar');
+            const sidebar = document.getElementById('telemetry-sidebar');
+            const speedCard = document.getElementById('speedometer-card');
+            const simPanel = document.getElementById('sim-panel');
+            const logPanel = document.getElementById('log-panel');
+
+            header.className = `z-20 flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 shadow-md border-b transition-colors duration-300 ${theme.uiHeader}`;
+            sidebar.className = `fixed lg:static inset-y-0 right-0 z-30 w-80 sm:w-96 transform translate-x-full lg:translate-x-0 transition-transform duration-300 flex flex-col border-l shadow-2xl lg:shadow-none ${theme.uiSidebar}`;
+            speedCard.className = `absolute bottom-5 left-4 z-10 flex items-center gap-3 p-3 rounded-2xl shadow-lg border backdrop-blur-md transition-colors duration-300 ${theme.uiCard}`;
+            simPanel.className = `p-3 rounded-2xl border space-y-3 ${theme.uiCard}`;
+            logPanel.className = `p-3 rounded-2xl border space-y-2 ${theme.uiCard}`;
+
+            // Mise en évidence du bouton de thème actif
+            ['day', 'night', 'radar'].forEach(k => {
+                const btn = document.getElementById(`btn-theme-${k}`);
+                if (k === themeKey) {
+                    btn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold transition-all bg-blue-600 text-white shadow-sm';
+                } else {
+                    btn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold transition-all opacity-75 hover:opacity-100';
+                }
+            });
+
+            showToast(`Thème visuel : Mode ${theme.name}`);
+        }
+
+        function changeZoom(delta) {
+            state.zoom = Math.max(0.5, Math.min(2.4, +(state.zoom + delta).toFixed(2)));
+            document.getElementById('zoom-level-label').textContent = `${state.zoom.toFixed(1)}x`;
+        }
+
+        function resetCamera() {
+            state.panX = 0;
+            state.panY = 0;
+            state.zoom = 1.0;
+            document.getElementById('zoom-level-label').textContent = '1.0x';
+            showToast("Caméra recentrée sur le véhicule Ego");
+        }
+
+        function updateEgoSpeed(val) {
+            state.egoSpeed = parseInt(val, 10);
+            document.getElementById('ego-speed-val').textContent = `${state.egoSpeed} km/h`;
+            document.getElementById('ego-speed-display').textContent = state.egoSpeed;
+        }
+
+        function updateRadarRange(val) {
+            state.radarMaxRange = parseInt(val, 10);
+            document.getElementById('radar-range-val').textContent = `${state.radarMaxRange} m`;
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('telemetry-sidebar');
+            sidebar.classList.toggle('translate-x-full');
+        }
+
+        function exportTelemetryCSV() {
+            if (state.telemetryHistory.length === 0) {
+                showToast("Aucune donnée télémétrique à exporter");
+                return;
+            }
+            const headers = ['Timestamp', 'Capteur', 'ID_Cible', 'Distance_m', 'Vitesse_Rel_kmh', 'Azimut_deg', 'TTC_sec', 'Niveau_Alerte'];
+            const rows = state.telemetryHistory.map(r =>
+                [r.timestamp, r.capteur, r.cible_id, r.distance_m, r.vitesse_rel_kmh, r.azimut_deg, r.ttc_sec, r.niveau_alerte].join(',')
+            );
+            const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement('a');
+            link.setAttribute('href', encodedUri);
+            link.setAttribute('download', `telemetry_adas_radar_${Date.now()}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast(`Export CSV réussi (${state.telemetryHistory.length} enregistrements)`);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-message');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2400);
+        }
+
+        // Gestion de la molette souris pour agrandir / réduire (Zoom)
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const delta = e.deltaY < 0 ? 0.12 : -0.12;
+            changeZoom(delta);
+        }, { passive: false });
+
+        // Gestion du panoramique (souris & tactile)
+        canvas.addEventListener('mousedown', (e) => {
+            state.isDragging = true;
+            state.lastMouseX = e.clientX;
+            state.lastMouseY = e.clientY;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!state.isDragging) return;
+            state.panX += e.clientX - state.lastMouseX;
+            state.panY += e.clientY - state.lastMouseY;
+            state.lastMouseX = e.clientX;
+            state.lastMouseY = e.clientY;
+        });
+
+        window.addEventListener('mouseup', () => {
+            state.isDragging = false;
+        });
+
+        // Support tactile pour panoramique et changement de voie par balayage
+        let touchStartX = 0;
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                state.isDragging = true;
+                state.lastMouseX = e.touches[0].clientX;
+                state.lastMouseY = e.touches[0].clientY;
+                touchStartX = e.touches[0].clientX;
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (state.isDragging && e.touches.length === 1) {
+                state.panX += e.touches[0].clientX - state.lastMouseX;
+                state.panY += e.touches[0].clientY - state.lastMouseY;
+                state.lastMouseX = e.touches[0].clientX;
+                state.lastMouseY = e.touches[0].clientY;
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchend', () => {
+            state.isDragging = false;
+        });
+
+        // Contrôle clavier : flèches gauche/droite pour changer de voie, haut/bas pour vitesse
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' && state.egoLane > 0) {
+                state.egoLane--;
+                document.getElementById('nav-instruction').textContent = `Changement vers la voie ${state.egoLane + 1}`;
+            } else if (e.key === 'ArrowRight' && state.egoLane < NUM_LANES - 1) {
+                state.egoLane++;
+                document.getElementById('nav-instruction').textContent = `Changement vers la voie ${state.egoLane + 1}`;
+            } else if (e.key === 'ArrowUp') {
+                const nextSpeed = Math.min(150, state.egoSpeed + 5);
+                document.getElementById('slider-ego-speed').value = nextSpeed;
+                updateEgoSpeed(nextSpeed);
+            } else if (e.key === 'ArrowDown') {
+                const nextSpeed = Math.max(30, state.egoSpeed - 5);
+                document.getElementById('slider-ego-speed').value = nextSpeed;
+                updateEgoSpeed(nextSpeed);
+            }
+        });
+
+        // --- 9. BOUCLE PRINCIPALE D'ANIMATION ---
+        let lastFrameTime = performance.now();
+
+        function mainLoop(timestamp) {
+            const dt = Math.min(0.05, (timestamp - lastFrameTime) / 1000);
+            lastFrameTime = timestamp;
+
+            updateSimulation(dt);
+            drawScene();
+            updateTelemetryUI(timestamp);
+
+            requestAnimationFrame(mainLoop);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        window.onload = function () {
+            resizeCanvas();
+            resetTraffic();
+            setTheme('day');
+            requestAnimationFrame(mainLoop);
+        };
+    </script>
+</body>
+</html>
