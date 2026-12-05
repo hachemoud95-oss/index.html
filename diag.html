@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tableau de Bord de Diagnostic Automobile</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background-color: #121212;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        /* En-tête */
+        .header {
+            background-color: #1E1E1E;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+
+        .lbl-connection {
+            font-size: 14px;
+            font-weight: bold;
+            color: #FFA500;
+        }
+
+        .btn-toggle {
+            font-size: 14px;
+            font-weight: bold;
+            background-color: #333333;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .btn-toggle:hover {
+            background-color: #444444;
+        }
+
+        /* Titre principal */
+        .main-title {
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+            margin: 10px 0 20px 0;
+            letter-spacing: 1px;
+        }
+
+        /* Grille des sous-systèmes */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            flex: 1;
+            padding: 0 10px;
+            margin-bottom: 20px;
+        }
+
+        .system-card {
+            background-color: #1E1E1E;
+            border: 3px solid #333333;
+            border-radius: 6px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .system-card fieldset {
+            border: none;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .system-card legend {
+            font-size: 14px;
+            font-weight: bold;
+            color: white;
+            padding: 0 5px;
+        }
+
+        .status-display {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: bold;
+            color: #00FF00;
+            padding: 30px 0;
+            text-align: center;
+        }
+
+        /* Bouton d'action globale */
+        .btn-scan {
+            font-size: 20px;
+            font-weight: bold;
+            background-color: #0055FF;
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 0 10px 20px 10px;
+            text-align: center;
+        }
+
+        .btn-scan:hover {
+            background-color: #0044CC;
+        }
+
+        /* Responsive pour petits écrans */
+        @media (max-width: 600px) {
+            .grid-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- En-tête : Connexion & Statut réseau -->
+    <div class="header">
+        <span id="lblConnection" class="lbl-connection">Connexion : Hors ligne</span>
+        <button class="btn-toggle" onclick="toggleNetwork()">Basculer Mode</button>
+    </div>
+
+    <!-- Titre principal -->
+    <div class="main-title">DIAGNOSTIC VÉHICULE</div>
+
+    <!-- Grille des sous-systèmes -->
+    <div class="grid-container">
+        <!-- 1. Moteur -->
+        <div class="system-card">
+            <fieldset>
+                <legend>Moteur</legend>
+                <div id="statusMoteur" class="status-display">NORMAL</div>
+            </fieldset>
+        </div>
+
+        <!-- 2. Climatisation -->
+        <div class="system-card">
+            <fieldset>
+                <legend>Climatisation</legend>
+                <div id="statusClim" class="status-display">NORMAL</div>
+            </fieldset>
+        </div>
+
+        <!-- 3. Boîte de vitesses -->
+        <div class="system-card">
+            <fieldset>
+                <legend>Boîte de Vitesses</legend>
+                <div id="statusBoite" class="status-display">NORMAL</div>
+            </fieldset>
+        </div>
+
+        <!-- 4. Groupe / Batterie Hybride -->
+        <div class="system-card">
+            <fieldset>
+                <legend>Groupe Hybride</legend>
+                <div id="statusGroupe" class="status-display">NORMAL</div>
+            </fieldset>
+        </div>
+    </div>
+
+    <!-- Bouton d'action globale -->
+    <button class="btn-scan" onclick="runScan()">Lancer un diagnostic complet</button>
+
+    <script>
+        // Fonction pour basculer le mode réseau
+        function toggleNetwork() {
+            const lblConnection = document.getElementById("lblConnection");
+            if (lblConnection.textContent.includes("Hors ligne")) {
+                lblConnection.textContent = "Connexion : En ligne (Cloud actif)";
+                lblConnection.style.color = "#00FF00";
+            } else {
+                lblConnection.textContent = "Connexion : Hors ligne";
+                lblConnection.style.color = "#FFA500";
+            }
+        }
+
+        // Simulation aléatoire d'anomalies (identique au script Python d'origine)
+        function updateSimulation() {
+            const statuses = [
+                { text: "NORMAL", color: "#00FF00" },
+                { text: "ATTENTION", color: "#FFA500" },
+                { text: "ANOMALIE", color: "#FF0000" }
+            ];
+
+            // Choix pondéré (70% normal, 20% attention, 10% anomalie)
+            const rand = Math.random() * 100;
+            let selectedStatus;
+            if (rand < 70) {
+                selectedStatus = statuses[0];
+            } else if (rand < 90) {
+                selectedStatus = statuses[1];
+            } else {
+                selectedStatus = statuses[2];
+            }
+
+            // Mise à jour de l'affichage du moteur
+            const statusMoteur = document.getElementById("statusMoteur");
+            statusMoteur.textContent = selectedStatus.text;
+            statusMoteur.style.color = selectedStatus.color;
+
+            // Relance de la simulation toutes les 4 secondes
+            setTimeout(updateSimulation, 4000);
+        }
+
+        // Lancement du scan global
+        function runScan()
